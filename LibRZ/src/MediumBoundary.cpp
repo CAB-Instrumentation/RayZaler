@@ -24,7 +24,7 @@
 
 using namespace RZ;
 
-static const EMMedium g_vacuum;
+static const EMMedium g_vacuum{};
 
 /////////////////////////////// MediumBoundary ///////////////////////////
 MediumBoundary::~MediumBoundary()

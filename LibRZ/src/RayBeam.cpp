@@ -214,11 +214,11 @@ RayBeam::debug() const
   putchar(10);
 }
 
-template static Real *allocBuffer<Real>(uint64_t, uint64_t, Real *);
-template static void  freeBuffer<Real>(Real *&);
+template Real *allocBuffer<Real>(uint64_t, uint64_t, Real *);
+template void  freeBuffer<Real>(Real *&);
 
-template static uint64_t *allocBuffer<uint64_t>(uint64_t, uint64_t, uint64_t *);
-template static void freeBuffer<uint64_t>(uint64_t *&);
+template uint64_t *allocBuffer<uint64_t>(uint64_t, uint64_t, uint64_t *);
+template void freeBuffer<uint64_t>(uint64_t *&);
 
 void
 RayBeam::clearMask()
