@@ -17,9 +17,10 @@ endif()
 
 find_package(BISON 3.0 REQUIRED)
 find_package(OpenGL REQUIRED)
-find_package(Python REQUIRED COMPONENTS Development NumPy)
+# Same Python as the bindings (cmake/modules/python.cmake). Choose it
+# with -DPython3_EXECUTABLE=/path/to/python
+find_package(Python3 REQUIRED COMPONENTS Interpreter Development NumPy)
 find_package(Freetype REQUIRED)
-find_package(NumPy REQUIRED)
 
 # Make sure CMAKE_INSTALL_LIBDIR is defined for all systems
 if(NOT DEFINED CMAKE_INSTALL_LIBDIR)
@@ -254,7 +255,7 @@ set(LIBRZ_HEADERS
   ${LIBRZ_INCLUDEDIR}/Samplers/Ring.h
   ${LIBRZ_INCLUDEDIR}/Samplers/Sampler.h)
 
-if(Python_FOUND)
+if(Python3_FOUND)
   set(LIBRZ_SOURCES
     ${LIBRZ_SOURCES}
     ${LIBRZ_SRCDIR}/PythonAPI.cpp
@@ -279,11 +280,11 @@ add_library(
   ${CMAKE_CURRENT_BINARY_DIR}/parser.cpp
   ${CMAKE_CURRENT_BINARY_DIR}/parser.h)
 
-if(Python_FOUND)
+if(Python3_FOUND)
   set(LIBRZ_LOCAL_CFLAGS "-DPYTHON_SCRIPT_SUPPORT")
   target_compile_options(RZ PRIVATE ${LIBRZ_LOCAL_CFLAGS})
-  target_include_directories(RZ PRIVATE ${Python_INCLUDE_DIRS})
-  target_link_libraries(RZ PRIVATE ${Python_LIBRARIES})
+  target_include_directories(RZ PRIVATE ${Python3_INCLUDE_DIRS})
+  target_link_libraries(RZ PRIVATE ${Python3_LIBRARIES})
 endif()
 
 # OpenGL, GLU and FreeType are used by LibRZ itself. They must be linked

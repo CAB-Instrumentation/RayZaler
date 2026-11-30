@@ -1,5 +1,5 @@
 find_package(OpenGL REQUIRED)
-find_package(Python3 REQUIRED COMPONENTS NumPy Development)
+find_package(Python3 REQUIRED COMPONENTS Interpreter Development NumPy)
 
 set_property(SOURCE RayZaler.i PROPERTY CPLUSPLUS ON)
 set_property(SOURCE RayZaler.i PROPERTY SWIG_MODULE_NAME RayZaler)
@@ -14,7 +14,7 @@ target_include_directories(pyRayZaler
   PRIVATE
   ../include
   ${Python3_INCLUDE_DIRS}
-  /usr/lib/python3/dist-packages/numpy/core/include
+  ${Python3_NumPy_INCLUDE_DIRS}
   )
 set_property(TARGET pyRayZaler PROPERTY SWIG_USE_TARGET_INCLUDE_DIRECTORIES ON)
 

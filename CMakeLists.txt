@@ -22,7 +22,6 @@ if(WIN32)
 endif()
 
 include(python)
-include(FindNumPy)
 
 # The library code is in src
 add_subdirectory(lib/Catch2)
