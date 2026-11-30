@@ -19,11 +19,7 @@
 #ifndef _GLHELPERS_H
 #define _GLHELPERS_H
 
-#ifdef __APPLE__
-#  include <OpenGL/glu.h>
-#else
-#  include <GL/glu.h>
-#endif
+#include <GLPlatform.h>
 
 #include <vector>
 #include <Vector.h>

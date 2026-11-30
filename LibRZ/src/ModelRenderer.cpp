@@ -25,17 +25,31 @@
 #include "GLHelpers.h"
 #include "RZGLModel.h"
 
+#ifdef RZ_HAVE_OSMESA
+#  include <GL/osmesa.h>
+#  define RZ_OSMESA_CTX(ctx) static_cast<OSMesaContext>(ctx)
+#endif
+
 using namespace RZ;
+
+#ifndef RZ_HAVE_OSMESA
+static const char *g_noOffscreen =
+  "Off-screen rendering is not available: RayZaler was built without OSMesa";
+#endif
 
 ModelRenderer::ModelRenderer(
     unsigned int width,
     unsigned int height,
     RZGLModel *own)
 {
-#if OSMESA_MAJOR_VERSION * 100 + OSMESA_MINOR_VERSION >= 305
+#ifdef RZ_HAVE_OSMESA
+#  if OSMESA_MAJOR_VERSION * 100 + OSMESA_MINOR_VERSION >= 305
    m_ctx = OSMesaCreateContextExt(OSMESA_RGBA, 16, 0, 0, nullptr);
-#else
+#  else
    m_ctx = OSMesaCreateContext(OSMESA_RGBA, nullptr);
+#  endif
+#else
+  throw std::runtime_error(g_noOffscreen);
 #endif
 
   if (m_ctx == nullptr)
@@ -62,8 +76,10 @@ ModelRenderer::ModelRenderer(
 
 ModelRenderer::~ModelRenderer()
 {
+#ifdef RZ_HAVE_OSMESA
   if (m_ctx != nullptr)
-    OSMesaDestroyContext(m_ctx);
+    OSMesaDestroyContext(RZ_OSMESA_CTX(m_ctx));
+#endif
 
   if (m_ownModel != nullptr)
     delete m_ownModel;
@@ -116,8 +132,9 @@ ModelRenderer::setShowApertures(bool show)
 void
 ModelRenderer::render()
 {
+#ifdef RZ_HAVE_OSMESA
   if (!OSMesaMakeCurrent(
-    m_ctx,
+    RZ_OSMESA_CTX(m_ctx),
     m_pixels.data(),
     GL_UNSIGNED_BYTE,
     m_width,
@@ -125,6 +142,9 @@ ModelRenderer::render()
     throw std::runtime_error("Cannot create off-screen rendering context");
   
   OSMesaPixelStore(OSMESA_Y_UP, false);
+#else
+  throw std::runtime_error(g_noOffscreen);
+#endif
 
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -246,5 +266,10 @@ ModelRenderer::fromOMModel(
   glModel->setShowApertures(showApertures);
   
 
-  return new ModelRenderer(width, height, glModel);
+  try {
+    return new ModelRenderer(width, height, glModel);
+  } catch (...) {
+    delete glModel;
+    throw;
+  }
 }

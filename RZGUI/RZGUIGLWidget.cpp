@@ -21,7 +21,7 @@
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <GLHelpers.h>
-#include <GL/glut.h>
+#include <GLPlatform.h>
 #include <QPainter>
 #include "GUIHelpers.h"
 #include <SurfaceShape.h>

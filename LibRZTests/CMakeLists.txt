@@ -5,7 +5,6 @@ include(CTest)
 include(Catch) # contains some cmake macros that will help with 
 
 find_package(OpenGL REQUIRED)
-find_package(OSMesa REQUIRED)
 set(CMAKE_CXX_STANDARD 17)
 
 # These tests can use the Catch2-provided main
@@ -29,15 +28,13 @@ target_include_directories(
   RZTests
   PRIVATE ../LibRZ/include
   include
-  ${OPENGL_INCLUDE_DIRS}
-  ${OSMesa_INCLUDE_DIRS})
+  ${OPENGL_INCLUDE_DIRS})
 
 target_link_libraries(
   RZTests
   PRIVATE RZ
   Catch2::Catch2WithMain
-  ${OPENGL_LIBRARIES}
-  ${OSMesa_LIBRARIES})
+  ${OPENGL_LIBRARIES})
 
 catch_discover_tests(RZTests)
 

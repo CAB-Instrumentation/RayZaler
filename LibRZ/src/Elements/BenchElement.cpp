@@ -18,7 +18,7 @@
 
 #include <Elements/BenchElement.h>
 #include <TranslatedFrame.h>
-#include <GL/glut.h>
+#include <GLPlatform.h>
 
 using namespace RZ;
 

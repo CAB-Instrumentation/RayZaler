@@ -8,7 +8,15 @@ set(CMAKE_CXX_STANDARD 17)
 
 set(LIBRZ_LIBDIR "${CMAKE_CURRENT_BINARY_DIR}" PARENT_SCOPE)
 
-find_package(BISON REQUIRED)
+# macOS ships Bison 2.3, too old for model.yy: prefer Homebrew's
+if(APPLE AND NOT BISON_EXECUTABLE)
+  find_program(BISON_EXECUTABLE bison
+    HINTS /opt/homebrew/opt/bison/bin /usr/local/opt/bison/bin
+    NO_DEFAULT_PATH)
+endif()
+
+find_package(BISON 3.0 REQUIRED)
+find_package(OpenGL REQUIRED)
 find_package(Python REQUIRED COMPONENTS Development NumPy)
 find_package(Freetype REQUIRED)
 find_package(NumPy REQUIRED)
@@ -139,6 +147,7 @@ set(LIBRZ_HEADERS
   ${LIBRZ_INCLUDEDIR}/FT2Facade.h
   ${LIBRZ_INCLUDEDIR}/GenericCompositeModel.h
   ${LIBRZ_INCLUDEDIR}/GLHelpers.h
+  ${LIBRZ_INCLUDEDIR}/GLPlatform.h
   ${LIBRZ_INCLUDEDIR}/GLModel.h
   ${LIBRZ_INCLUDEDIR}/GLRenderEngine.h
   ${LIBRZ_INCLUDEDIR}/Helpers.h
@@ -273,8 +282,30 @@ add_library(
 if(Python_FOUND)
   set(LIBRZ_LOCAL_CFLAGS "-DPYTHON_SCRIPT_SUPPORT")
   target_compile_options(RZ PRIVATE ${LIBRZ_LOCAL_CFLAGS})
-  target_include_directories(RZ PRIVATE ${Python_INCLUDE_DIRS} ${FREETYPE_INCLUDE_DIRS})
-  target_link_libraries(RZ PRIVATE ${Python_LIBRARIES} ${FREETYPE_LIBRARIES})
+  target_include_directories(RZ PRIVATE ${Python_INCLUDE_DIRS})
+  target_link_libraries(RZ PRIVATE ${Python_LIBRARIES})
+endif()
+
+# OpenGL, GLU and FreeType are used by LibRZ itself. They must be linked
+# here: macOS does not allow undefined symbols in a shared library.
+if(NOT TARGET OpenGL::GLU)
+  message(FATAL_ERROR "GLU not found")
+endif()
+
+target_include_directories(RZ PRIVATE ${FREETYPE_INCLUDE_DIRS})
+target_link_libraries(RZ PRIVATE OpenGL::GL OpenGL::GLU ${FREETYPE_LIBRARIES})
+
+if(RZ_WITH_OSMESA)
+  find_package(OSMesa)
+endif()
+
+if(OSMesa_FOUND)
+  target_compile_definitions(RZ PRIVATE RZ_HAVE_OSMESA)
+  target_include_directories(RZ PRIVATE ${OSMesa_INCLUDE_DIRS})
+  target_link_libraries(RZ PRIVATE ${OSMesa_LIBRARIES})
+  message(STATUS "Off-screen rendering: OSMesa")
+else()
+  message(WARNING "OSMesa not found or disabled: export view to image will not be available")
 endif()
 
 set(LIBRZ_CFLAGS ${LIBRZ_LOCAL_CFLAGS} PARENT_SCOPE)

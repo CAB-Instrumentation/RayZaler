@@ -27,6 +27,7 @@
 #include <QCursor>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <stdexcept>
 
 ExportViewDialog::ExportViewDialog(QWidget *parent) :
   QDialog(parent),
@@ -135,12 +136,18 @@ ExportViewDialog::renderAndSave()
   relCenterX = view->center[0] / (view->zoomLevel * view->width);
   relCenterY = view->center[1] / (view->zoomLevel * view->width);
 
-  renderer = RZ::ModelRenderer::fromOMModel(
-        m_sessionTab->session()->topLevelModel(),
-        SCAST(unsigned, ui->widthSpin->value()),
-        SCAST(unsigned, ui->heightSpin->value()),
-        m_sessionTab->displayElements(),
-        m_sessionTab->displayApertures());
+  try {
+    renderer = RZ::ModelRenderer::fromOMModel(
+          m_sessionTab->session()->topLevelModel(),
+          SCAST(unsigned, ui->widthSpin->value()),
+          SCAST(unsigned, ui->heightSpin->value()),
+          m_sessionTab->displayElements(),
+          m_sessionTab->displayApertures());
+  } catch (std::runtime_error const &e) {
+    setCursor(Qt::CursorShape::ArrowCursor);
+    QMessageBox::critical(this, "Export view", e.what());
+    return;
+  }
 
   auto selectedFrame = m_sessionTab->selectedFrame();
   if (selectedFrame != nullptr) {

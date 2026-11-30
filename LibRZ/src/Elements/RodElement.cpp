@@ -20,7 +20,7 @@
 
 #include <TranslatedFrame.h>
 #include <RotatedFrame.h>
-#include <GL/glut.h>
+#include <GLPlatform.h>
 
 using namespace RZ;
 

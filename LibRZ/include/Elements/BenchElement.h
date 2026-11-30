@@ -20,7 +20,7 @@
 #define _BENCHELEMENT_H
 
 #include <Element.h>
-#include <GL/glu.h>
+#include <GLPlatform.h>
 #include <GLHelpers.h>
 
 namespace RZ {

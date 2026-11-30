@@ -21,7 +21,7 @@
 #include <RotatedFrame.h>
 #include <Singleton.h>
 #include <GLHelpers.h>
-#include <GL/glut.h>
+#include <GLPlatform.h>
 #include <Logger.h>
 #include <RayTracingEngine.h>
 #include <Surfaces/Rectangular.h>

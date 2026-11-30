@@ -1,5 +1,4 @@
 find_package(OpenGL REQUIRED)
-find_package(OSMesa REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS NumPy Development)
 
 set_property(SOURCE RayZaler.i PROPERTY CPLUSPLUS ON)
@@ -26,7 +25,7 @@ if(APPLE)
     INSTALL_RPATH "@loader_path;@loader_path/../../${PYTHON_PROJECT}/.libs"
     )
   set_property(TARGET pyRayZaler APPEND PROPERTY
-    LINK_FLAGS "-flat_namespace -undefined suppress"
+    LINK_FLAGS "-undefined dynamic_lookup"
     )
 elseif(UNIX)
   set_target_properties(pyRayZaler PROPERTIES
@@ -34,9 +33,9 @@ elseif(UNIX)
     )
 endif()
 
-target_link_directories(pyRayZaler PRIVATE ${LIBRZ_LIBDIR} ${OSMesa_INCLUDE_DIRS} ${OPENGL_INCLUDE_DIRS})
+target_link_directories(pyRayZaler PRIVATE ${LIBRZ_LIBDIR})
 target_compile_options(pyRayZaler PRIVATE ${LIBRZ_CFLAGS})
-target_link_libraries(pyRayZaler PRIVATE RZ ${OSMesa_LIBRARIES} ${OPENGL_LIBRARIES})
+target_link_libraries(pyRayZaler PRIVATE RZ OpenGL::GL OpenGL::GLU)
 
 # Variable PYTHON_LIBRARIES can contains keyword `optimized`
 # which won't be interpreted inside a generator expression.

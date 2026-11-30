@@ -14,7 +14,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(QT NAMES Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets OpenGLWidgets)
 find_package(OpenGL REQUIRED)
-find_package(OSMesa REQUIRED)
 find_package(Freetype REQUIRED)
 
 set(PROJECT_SOURCES
@@ -137,7 +136,6 @@ target_compile_options(RZGUI PRIVATE ${LIBRZ_CFLAGS})
 target_link_libraries(
   RZGUI PRIVATE
   RZ
-  ${OSMesa_LIBRARIES}
   Qt${QT_VERSION_MAJOR}::Widgets
   Qt${QT_VERSION_MAJOR}::OpenGLWidgets
   ${OPENGL_LIBRARIES}
@@ -147,7 +145,6 @@ target_include_directories(
   RZGUI
   PRIVATE ../LibRZ/include
   ${OPENGL_INCLUDE_DIRS}
-  ${OSMesa_INCLUDE_DIRS}
   ${FREETYPE_INCLUDE_DIRS})
 
 set_target_properties(RZGUI PROPERTIES

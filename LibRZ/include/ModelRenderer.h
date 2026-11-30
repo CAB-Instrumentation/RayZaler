@@ -22,8 +22,7 @@
 #include <list>
 #include <vector>
 #include <cstdint>
-#include <GL/gl.h>
-#include <GL/osmesa.h>
+#include <GLPlatform.h>
 #include "GLRenderEngine.h"
 
 namespace RZ {
@@ -33,7 +32,7 @@ namespace RZ {
   class RZGLModel;
 
   class ModelRenderer : public GLRenderEngine {
-      OSMesaContext         m_ctx;
+      void                 *m_ctx = nullptr; // OSMesaContext, if available
       RZGLModel            *m_ownModel;
       unsigned int          m_width = 680;
       unsigned int          m_height = 480;

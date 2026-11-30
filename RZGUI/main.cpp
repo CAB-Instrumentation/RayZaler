@@ -18,7 +18,7 @@
 
 #include "MainWindow.h"
 #include <QApplication>
-#include <GL/glut.h>
+#include <GLPlatform.h>
 #include <Singleton.h>
 #include <RZGUI.h>
 #include <FT2Facade.h>

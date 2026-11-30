@@ -19,7 +19,6 @@
 #define GL_GLEXT_PROTOTYPES
 
 #include <GLHelpers.h>
-#include <GL/gl.h>
 #include <cmath>
 #include <cstdio>
 #include <Vector.h>

@@ -10,6 +10,9 @@ project(
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/modules")
 
+option(RZ_WITH_OSMESA  "Off-screen rendering (export view to image) with OSMesa, if found" ON)
+option(RZ_BUILD_VIEWER "Build RZViewer (needs GLUT), if GLUT is found" ON)
+
 include(FindPNG++)
 
 if(WIN32)
@@ -25,5 +28,12 @@ include(FindNumPy)
 add_subdirectory(lib/Catch2)
 add_subdirectory(LibRZ)
 add_subdirectory(LibRZTests)
-add_subdirectory(RZViewer)
+if(RZ_BUILD_VIEWER)
+  find_package(GLUT QUIET)
+  if(GLUT_FOUND)
+    add_subdirectory(RZViewer)
+  else()
+    message(WARNING "GLUT not found: RZViewer will not be built")
+  endif()
+endif()
 add_subdirectory(RZGUI)
