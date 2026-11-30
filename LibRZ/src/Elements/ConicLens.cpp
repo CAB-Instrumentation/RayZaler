@@ -101,8 +101,8 @@ ConicLens::recalcModel()
     RZWarning("Current radius is incompatible with conic offset.\n");
   } else {
     // Input focal plane: located at -f minus half the thickness
-    m_frontFocalPlane->setDistance(frontPlaneZ * Vec3::eZ());
-    m_objectPlane->setDistance(frontPlaneZ * Vec3::eZ());
+    m_frontFocalPlane->setDistance((frontPlaneZ + m_focalLength[0]) * Vec3::eZ());
+    m_objectPlane->setDistance((frontPlaneZ + 2 * m_focalLength[0]) * Vec3::eZ());
 
     m_inputBoundary->setRadius(m_radius);
     m_inputBoundary->setCurvatureRadius(surf[0].Rc);
@@ -112,8 +112,8 @@ ConicLens::recalcModel()
     m_inputBoundary->setCenterOffset(m_x0, m_y0);
 
     // Output focal plane: opposite side
-    m_backFocalPlane->setDistance(backPlaneZ * Vec3::eZ());
-    m_imagePlane->setDistance(backPlaneZ * Vec3::eZ());
+    m_backFocalPlane->setDistance((backPlaneZ - m_focalLength[1]) * Vec3::eZ());
+    m_imagePlane->setDistance((backPlaneZ - 2 * m_focalLength[1]) * Vec3::eZ());
 
     m_outputBoundary->setRadius(m_radius);
     m_outputBoundary->setCurvatureRadius(surf[1].Rc);
