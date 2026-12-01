@@ -24,7 +24,7 @@ jobs:
           - name: no OSMesa, no viewer
             cmake_args: "-DRZ_WITH_OSMESA=OFF -DRZ_BUILD_VIEWER=OFF"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           submodules: recursive
 
@@ -56,11 +56,11 @@ jobs:
     name: macOS (Apple Silicon)
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           submodules: recursive
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -79,7 +79,14 @@ jobs:
         run: cmake --build build -j 3
 
       - name: Unit tests
-        run: ./build/LibRZTests/RZTests
+        run: |
+          # On a crash, run the tests again under lldb to get a backtrace
+          ./build/LibRZTests/RZTests || {
+            echo "::group::Backtrace (lldb)"
+            lldb --batch -o run -k "thread backtrace all" -k "quit 1" -- ./build/LibRZTests/RZTests
+            echo "::endgroup::"
+            exit 1
+          }
 
       - name: Python module
         run: |
