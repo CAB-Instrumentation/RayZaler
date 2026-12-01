@@ -23,6 +23,14 @@
 #include <png++/png.hpp>
 #include <Logger.h>
 
+// Vertex array objects are core in OpenGL 3.0. macOS's legacy (2.1)
+// context, which RayZaler uses, only offers them through the
+// APPLE_vertex_array_object extension.
+#ifdef __APPLE__
+#  define glGenVertexArrays glGenVertexArraysAPPLE
+#  define glBindVertexArray glBindVertexArrayAPPLE
+#endif
+
 using namespace RZ;
 
 RZ_DESCRIBE_OPTICAL_ELEMENT(Obstruction, "Flat obstacle to the passage of light")
