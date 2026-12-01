@@ -8,6 +8,11 @@ project(
   VERSION ${RAYZER_VERSION}
   LANGUAGES CXX)
 
+# C++17 for every target (std::variant and others). GCC defaults to it,
+# but Apple clang does not, so it must be requested explicitly.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/modules")
 
 option(RZ_WITH_OSMESA  "Off-screen rendering (export view to image) with OSMesa, if found" ON)
