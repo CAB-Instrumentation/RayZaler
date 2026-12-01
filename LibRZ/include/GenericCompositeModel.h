@@ -58,6 +58,7 @@ namespace RZ {
   struct GenericCustomFunction {
     std::string name;
     unsigned argc;
+    virtual ~GenericCustomFunction() = default;
     virtual Real evaluate (Real const *args, unsigned argc) = 0;
   };
 

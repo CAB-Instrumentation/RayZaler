@@ -71,6 +71,7 @@ public:
   void GLCube(GLfloat, bool wireFrame = false);
 
   struct GLPrimitive {
+    virtual ~GLPrimitive() = default;
     virtual void display() = 0;
   };
 

@@ -241,7 +241,7 @@ namespace RZ {
 
     public:
       OMModel();
-      ~OMModel();
+      virtual ~OMModel();
 
       bool registerFrame(ReferenceFrame *);
       void setFrameAlias(ReferenceFrame *, std::string const &name);

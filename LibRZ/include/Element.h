@@ -408,6 +408,7 @@ namespace RZ {
 
     public:
       ElementFactory();
+      virtual ~ElementFactory() = default;
 
       virtual Element *make(
         std::string const &name,

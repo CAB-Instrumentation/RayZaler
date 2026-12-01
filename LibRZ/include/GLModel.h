@@ -55,6 +55,7 @@ namespace RZ {
       void setApertureThickness(unsigned int);
 
       void setEventListener(GLModelEventListener *listener);
+      virtual ~GLModel() = default;
       virtual void configureLighting();
       virtual void display() = 0;
   };

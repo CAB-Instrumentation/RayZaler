@@ -243,7 +243,7 @@ namespace RZ {
     void debug() const;
 
     RayBeam(uint64_t, bool surfaces = false, bool field = false);
-    ~RayBeam();
+    virtual ~RayBeam();
 
   private:
     void addInterceptMetrics(OpticalSurface *surface, RayBeamSlice const &slice);
