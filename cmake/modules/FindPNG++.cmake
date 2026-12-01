@@ -30,17 +30,21 @@ find_package(ZLIB ${_FIND_ZLIB_ARG})
 find_package(PNG REQUIRED)
 
 if(ZLIB_FOUND)
-    find_path(PNG++_INCLUDE_DIR png.hpp /usr/local/include/png++ /usr/include/png++)
+    # The sources include <png++/png.hpp>: look for the directory that
+    # contains png++/, in the standard prefixes and in Homebrew's.
+    find_path(PNG++_INCLUDE_DIR png++/png.hpp
+        HINTS /opt/homebrew/include /usr/local/include)
 
     set(PNG++_LIBRARIES ${PNG_LIBRARIES})
 
     if(PNG++_INCLUDE_DIR)
-        set(PNG++_INCLUDE_DIRS ${PNG++_INCLUDE_DIR} ${ZLIB_INCLUDE_DIR})
-        unset(PNG++_INCLUDE_DIR)
+        # png++ is header-only and includes <png.h>: libpng's headers are
+        # needed too (they are not in a default path on macOS/Homebrew).
+        set(PNG++_INCLUDE_DIRS ${PNG++_INCLUDE_DIR} ${PNG_INCLUDE_DIRS} ${ZLIB_INCLUDE_DIRS})
     endif()
 endif()
 
 # handle the QUIETLY and REQUIRED arguments and set PNG_FOUND to TRUE if
 include(FindPackageHandleStandardArgs)
-find_package_handle_standard_args(PNG++ REQUIRED_VARS PNG++_INCLUDE_DIRS)
-mark_as_advanced(PNG++_INCLUDE_DIRS)
+find_package_handle_standard_args(PNG++ REQUIRED_VARS PNG++_INCLUDE_DIR PNG++_INCLUDE_DIRS)
+mark_as_advanced(PNG++_INCLUDE_DIR PNG++_INCLUDE_DIRS)

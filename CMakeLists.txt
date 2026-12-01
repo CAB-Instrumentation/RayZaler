@@ -13,7 +13,7 @@ list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/modules")
 option(RZ_WITH_OSMESA  "Off-screen rendering (export view to image) with OSMesa, if found" ON)
 option(RZ_BUILD_VIEWER "Build RZViewer (needs GLUT), if GLUT is found" ON)
 
-include(FindPNG++)
+find_package(PNG++ REQUIRED)
 
 if(WIN32)
   message(STATUS "Getting SWIG: ...")
