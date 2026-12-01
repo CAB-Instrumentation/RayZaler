@@ -312,3 +312,31 @@ TEST_CASE("Element rotation and translation", THIS_TEST_TAG)
   delete model;
 }
 
+
+TEST_CASE("Element lookup inside a named frame", THIS_TEST_TAG)
+{
+  // An element defined inside a named frame must be reachable by its
+  // qualified name (frame.element) from a port context, as in
+  // examples/smaract.rzm.
+  bool except = false;
+  TopLevelModel *model = nullptr;
+
+  try {
+    model = TopLevelModel::fromString(
+      "translate frame (dz = 1) BlockElement base;\n"
+      "on top_side of frame.base BlockElement upper;\n"
+      "on top_side of base BlockElement upper2;\n"
+      "BlockElement;\n");
+  } catch (std::runtime_error const &e) {
+    except = true;
+    printf("Unexpected exception: %s\n", e.what());
+  }
+
+  REQUIRE(!except);
+  REQUIRE(model != nullptr);
+  REQUIRE(model->lookupElement("base") != nullptr);
+  REQUIRE(model->lookupElement("upper") != nullptr);
+  REQUIRE(model->lookupElement("upper2") != nullptr);
+
+  delete model;
+}

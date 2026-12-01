@@ -106,7 +106,7 @@ translate(dz = 0.25, dy = -20e-3) {
   
   translate(dy = -0.25) {
     rotate(90, 1, 0, 0) {
-        SphericalMirror focusingMirror(flength = 0.125);
+        SphericalMirror focusingMirror(focalLength = 0.125);
         translate(dz = 0.125 + f_adjust) Detector det;
     }
   } 

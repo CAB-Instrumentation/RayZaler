@@ -49,7 +49,7 @@ translate(dz = 0.25, dy = -35e-3) {
           Obstruction  obs(radius = 2.5e-3);
 	}
 	
-  	ConvexLens lens(curvature = 60e-3, radius = 20e-3, thickness = 1e-3, n = 1.1);
+  	SphericalLens lens(curvature = 60e-3, radius = 20e-3, thickness = 1e-3, n = 1.1);
         translate(dz = 285e-3 + f_adjust) Detector det;
       }
     }

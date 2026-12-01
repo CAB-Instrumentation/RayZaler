@@ -73,7 +73,7 @@ LPOA1 lpoa1(x_m = x, y_m = y);
 
 on output of lpoa1 {
   translate(dz = LPOA1_FOCUS_LENS_HEIGHT) rotate(180, 1, 0, 0)
-    ConvexLens focusingLens(thickness = 2.5e-3, curvature = 10e-2);
+    SphericalLens focusingLens(thickness = 2.5e-3, curvature = 10e-2);
   
   Detector lpoa1Detector (cols = 1024, rows = 1024);
 }

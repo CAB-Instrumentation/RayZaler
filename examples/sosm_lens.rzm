@@ -44,8 +44,8 @@ translate(dz = 0.125, dy = -35e-3) {
   
     translate(dy = -0.125) {
       rotate(270, 1, 0, 0) {
-  	ConvexLens lens(curvature = 40e-3, radius = 20e-3, thickness = 1e-3, n = 1.5);
-        on outputFocalPlane of lens Detector det;
+  	SphericalLens lens(curvature = 40e-3, radius = 20e-3, thickness = 1e-3, n = 1.5);
+        on backFocalPlane of lens Detector det;
       }
     }
   }

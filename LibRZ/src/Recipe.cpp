@@ -578,7 +578,7 @@ Recipe::addElement(
 {
   std::string fullyQualifiedName;
   
-  if (name.empty()) {
+  if (!name.empty()) {
     fullyQualifiedName = m_currContext->currNS() + "." + name;
   } else {
     // Generate new name
