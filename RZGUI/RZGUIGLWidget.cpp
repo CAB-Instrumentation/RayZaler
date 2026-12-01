@@ -792,6 +792,17 @@ RZGUIGLWidget::configureViewPort()
 {
   m_view.setScreenGeom(m_width, m_height);
   m_view.configureViewPort(m_width, m_height);
+
+  // On HiDPI screens (e.g. macOS Retina) the framebuffer has
+  // devicePixelRatio times more pixels than the widget's logical size. The
+  // projection works in logical pixels (as mouse coordinates do), but the
+  // viewport must cover the whole framebuffer.
+  const qreal dpr = devicePixelRatioF();
+  glViewport(
+    0,
+    0,
+    static_cast<GLsizei>(m_width * dpr),
+    static_cast<GLsizei>(m_height * dpr));
   
   if (m_zoomToBoxPending)
     zoomToBox(m_lastP1, m_lastP2);
