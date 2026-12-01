@@ -15,6 +15,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake/modules")
 
+if(APPLE)
+  # Search frameworks after the standard and Homebrew prefixes: some
+  # frameworks bundle old copies of common headers (Mono ships libpng 1.4's
+  # png.h), which made the build mix them with Homebrew's libpng 1.6 and crash.
+  # Also ignore XQuartz's prefixes: old libpng and an OSMesa that does not
+  # match Apple's OpenGL.
+  set(CMAKE_FIND_FRAMEWORK LAST)
+  list(APPEND CMAKE_IGNORE_PREFIX_PATH /usr/X11R6 /usr/X11 /opt/X11)
+endif()
+
 option(RZ_WITH_OSMESA  "Off-screen rendering (export view to image) with OSMesa, if found" ON)
 option(RZ_BUILD_VIEWER "Build RZViewer (needs GLUT), if GLUT is found" ON)
 
