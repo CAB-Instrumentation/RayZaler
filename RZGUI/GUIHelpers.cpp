@@ -166,7 +166,7 @@ sensibleUnits(qreal &value, qreal &factor, QString &units)
   QString names[] = {"fm", "pm", "nm", "µm", "mm", "cm", "m", "km"};
   qreal factors[] = {1e-15, 1e-12, 1e-9, 1e-6, 1e-3, 1e-2, 1, 1e3};
 
-  if (iszero(absValue)) {
+  if (absValue == 0) {
     value  = 0;
     factor = 1;
     units  = "m";

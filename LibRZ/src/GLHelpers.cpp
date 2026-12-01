@@ -1912,7 +1912,7 @@ GLGrid::recalculate()
 void
 GLGrid::highlight(GLfloat x, GLfloat y)
 {
-  if (!iszero(x - m_x) || !iszero(y - m_y)) {
+  if (x != m_x || y != m_y) {
     m_x = x;
     m_y = y;
     recalculateHighlight();
