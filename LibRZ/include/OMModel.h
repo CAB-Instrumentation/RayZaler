@@ -392,9 +392,9 @@ namespace RZ {
         const struct timeval *startTime = nullptr);
       
       bool traceDefault(
-        RayList const &rays,
+        RZ::RayList const &rays,
         bool updateBeamElement = false,
-        RayTracingProcessListener *listener = nullptr,
+        RZ::RayTracingProcessListener *listener = nullptr,
         bool clear = true,
         const struct timeval *startTime = nullptr);
 
