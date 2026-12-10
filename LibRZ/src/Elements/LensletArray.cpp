@@ -50,15 +50,15 @@ LensletArray::recalcModel()
   m_outputBoundary->setHeight(m_height);
   m_outputBoundary->setCols(m_cols);
   m_outputBoundary->setRows(m_rows);
-  m_outputBoundary->setCurvatureRadius(-m_rCurv);
+  m_outputBoundary->setCurvatureRadius(m_rCurv);
   m_outputBoundary->setMedia(&m_glass, nullptr);
   m_outputBoundary->setConicConstant(m_K);
   
   // Get lenslet radius
   Real radius = m_inputBoundary->lensletRadius();
 
-  m_inputFrame->setDistance(-.5 * m_thickness * Vec3::eZ());
-  m_outputFrame->setDistance(+.5 * m_thickness * Vec3::eZ());
+  m_inputFrame->setDistance(+.5 * m_thickness * Vec3::eZ());
+  m_outputFrame->setDistance(-.5 * m_thickness * Vec3::eZ());
 
   m_cylinder.setHeight(m_thickness);
   m_cylinder.setRadius(radius);
@@ -66,11 +66,11 @@ LensletArray::recalcModel()
   m_depth = m_rCurv - sqrt(m_rCurv * m_rCurv - radius * radius);
   m_f     = .5 * m_rCurv /  (m_glass.n - 1);
 
-  m_inputFocalPlane->setDistance(-(.5 * m_thickness + m_f)* Vec3::eZ());
-  m_outputFocalPlane->setDistance(+(.5 * m_thickness + m_f)* Vec3::eZ());
+  m_inputFocalPlane->setDistance(+(.5 * m_thickness + m_f)* Vec3::eZ());
+  m_outputFocalPlane->setDistance(-(.5 * m_thickness + m_f)* Vec3::eZ());
   
-  m_objectPlane->setDistance(-(.5 * m_thickness + 2 * m_f)* Vec3::eZ());
-  m_imagePlane->setDistance(+(.5 * m_thickness + 2 * m_f)* Vec3::eZ());
+  m_objectPlane->setDistance(+(.5 * m_thickness + 2 * m_f)* Vec3::eZ());
+  m_imagePlane->setDistance(-(.5 * m_thickness + 2 * m_f)* Vec3::eZ());
 
   m_cap.setRadius(radius);
   m_cap.setCurvatureRadius(-m_rCurv);

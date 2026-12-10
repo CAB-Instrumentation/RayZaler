@@ -124,7 +124,7 @@ SurfaceArray::intercept(
       destination     = relCrd;
       destination.x  += lensOX;
       destination.y  += lensOY;
-      return complementary();
+      return !complementary();
     }
   }
 
