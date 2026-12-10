@@ -53,9 +53,21 @@ jobs:
           cd /tmp && "$GITHUB_WORKSPACE/venv/bin/python" -c "import RayZaler as RZ; print('RayZaler imported')"
 
   macos:
-    name: macOS (Apple Silicon)
-    runs-on: macos-26
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS 26 (Apple Silicon)
+            runner: macos-26
+          - name: macOS 27 (Apple Silicon)
+            runner: xcode-27
     steps:
+      - name: System version
+        run: |
+          sw_vers
+          clang --version
       - uses: actions/checkout@v6
         with:
           submodules: recursive
