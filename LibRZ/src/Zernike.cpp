@@ -83,6 +83,10 @@ Zernike::operator()(double x, double y) const
 Real
 Zernike::gradX(double x, double y) const
 {
+  // Polar derivatives are undefined at the origin. Take the limit.
+  if (x * x + y * y < 1e-24)
+    x = 1e-12;
+
   Real rho2   = x * x + y * y;
   Real rho    = sqrt(rho2);
   Real drhodx = x / rho;
@@ -109,6 +113,10 @@ Zernike::gradX(double x, double y) const
 Real
 Zernike::gradY(double x, double y) const
 {
+  // Polar derivatives are undefined at the origin. Take the limit.
+  if (x * x + y * y < 1e-24)
+    x = 1e-12;
+
   Real rho2   = x * x + y * y;
   Real rho    = sqrt(rho2);
   Real drhody = y / rho;

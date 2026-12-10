@@ -180,6 +180,11 @@ ParaxialZernikeEMInterface::transmit(
           snell(direct, -normal, rinv).copyToArray(beam->directions + 3 * i);
           beam->media[i] = pMedium();
         }
+
+        // Keep the wavevector consistent with the new direction: dielectric
+        // interfaces down the path refract k, not the direction.
+        (beam->media[i]->n * Vec3(beam->directions + 3 * i)).copyToArray(
+          beam->k + 3 * i);
       }
     }
   }
