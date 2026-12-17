@@ -7,5 +7,6 @@ A free-as-in-freedom opto-mechanical simulation framework.
 * [Build & install](doc/install.md)
 
 ## Getting started
-* [Getting started with the Python API](doc/gettingstarted.md)
+* [Getting-started guide](doc/guide.md): installation, your first model, Python and a Shack-Hartmann tutorial
+* [Python API example: the LOWFS pickoff arm](doc/gettingstarted.md)
 

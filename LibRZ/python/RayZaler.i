@@ -220,6 +220,47 @@ namespace std {
         throw std::runtime_error("Element `" + self->name() + "' has no property `" + key + "'");  
     }
   }
+  // element[key] = value: the value is converted to the type of the property
+  void
+  __setitem__(std::string const &key, PyObject *obj)
+  {
+    RZ::PropertyValue current = self->get(key);
+    RZ::PropertyValue value;
+
+    if (current.type() == UndefinedValue)
+      throw std::runtime_error("Element `" + self->name() + "' has no property `" + key + "'");
+
+    switch (current.type()) {
+      case RealValue:
+        if (!PyFloat_Check(obj) && !PyLong_Check(obj))
+          throw std::runtime_error("Property `" + key + "' expects a number");
+        value = static_cast<RZ::Real>(PyFloat_AsDouble(obj));
+        break;
+
+      case IntegerValue:
+        if (!PyLong_Check(obj))
+          throw std::runtime_error("Property `" + key + "' expects an integer");
+        value = static_cast<int64_t>(PyLong_AsLongLong(obj));
+        break;
+
+      case BooleanValue:
+        value = static_cast<bool>(PyObject_IsTrue(obj));
+        break;
+
+      case StringValue:
+        if (!PyUnicode_Check(obj))
+          throw std::runtime_error("Property `" + key + "' expects a string");
+        value = std::string(PyUnicode_AsUTF8(obj));
+        break;
+
+      default:
+        throw std::runtime_error("Property `" + key + "' cannot be set");
+    }
+
+    if (!self->set(key, value))
+      throw std::runtime_error(
+        "Element `" + self->name() + "' rejected the value of `" + key + "'");
+  }
 }
 
 %extend RZ::OpticalElement {

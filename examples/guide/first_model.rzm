@@ -1,0 +1,28 @@
+#
+# first_model.rzm: a lens focusing a collimated beam on a detector
+#
+# Used in doc/guide.md, section "Your first model".
+#
+# Light travels along -z, as everywhere in RayZaler. The lens sits at the
+# origin and the detector at its back focal plane, displaced along the
+# optical axis by the degree of freedom "focus".
+#
+
+# Degrees of freedom: name (min, max) = default. Units are meters.
+dof focus (-5e-3, 5e-3) = 0;
+
+# Parameters: fixed numbers that can be used in expressions
+parameter f = 100e-3;   # focal length
+parameter R = 10e-3;    # radius of the lens
+
+IdealLens lens(focalLength = f, radius = R);
+
+# "on <port> of <element>" places what follows on a reference frame exposed
+# by another element. Positive dz points against the light: -focus moves the
+# detector further from the lens.
+on backFocalPlane of lens
+  translate(dz = -focus)
+    Detector det(pixelWidth = 5e-6, pixelHeight = 5e-6, cols = 400, rows = 400);
+
+# The default optical path: the order in which the rays meet the elements
+path lens to det;

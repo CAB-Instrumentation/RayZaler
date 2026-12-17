@@ -1,0 +1,34 @@
+#
+# shack_hartmann.rzm: a minimal Shack-Hartmann wavefront sensor
+#
+# Used in doc/guide.md, section "Tutorial: a Shack-Hartmann sensor".
+#
+# A phase screen (the aberration) in front of a 10 x 10 lenslet array, with
+# the detector at the focal plane of the lenslets. Light travels along -z.
+#
+# The phase screen is described by Zernike coefficients Z0, Z1... (ANSI
+# order, not normalized) of the height of an "equivalent surface", in meters,
+# over coordinates normalized to the radius of the screen. The wavefront it
+# adds is W = (ni - no) * height: here -0.5 times the height.
+#
+
+parameter pitch = 1e-3;    # lenslet pitch [m]
+parameter N     = 10;      # lenslets per side
+parameter fl    = 20e-3;   # focal length of the lenslets [m]
+
+PhaseScreen screen(radius = .5 * N * pitch, ni = 1, no = 1.5);
+
+translate(dz = -5e-3)
+  LensletArray mla(
+    width       = N * pitch,
+    height      = N * pitch,
+    cols        = N,
+    rows        = N,
+    thickness   = 1e-3,
+    focalLength = fl,
+    n           = 1.5);
+
+on outputFocalPlane of mla
+  Detector det(pixelWidth = 10e-6, pixelHeight = 10e-6, cols = 1024, rows = 1024);
+
+path screen to mla to det;
