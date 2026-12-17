@@ -23,6 +23,7 @@
 #include <TopLevelModel.h>
 #include <OpticalElement.h>
 #include <Zernike.h>
+#include <Elements/PhaseScreen.h>
 #include <cmath>
 #include <vector>
 
@@ -183,6 +184,38 @@ TEST_CASE("Zernike gradients match finite differences", THIS_TEST_TAG)
 
       REQUIRE(isZero(Z.gradX(p[0], p[1]) - dx, 1e-5));
       REQUIRE(isZero(Z.gradY(p[0], p[1]) - dy, 1e-5));
+    }
+  }
+}
+
+TEST_CASE("Zernike polynomials are right up to the last order of PhaseScreen", THIS_TEST_TAG)
+{
+  // At the edge of the pupil every radial polynomial is 1: Z(1, 0) = 1 for
+  // the cosine terms (and m = 0) and Z at the angle pi / (2m) is 1 for the
+  // sine terms. Before the factorials were computed in floating point, int
+  // overflow broke this from radial order 13 on.
+  for (unsigned j = 0; j < RZ_PHASE_SCREEN_ZERNIKE_COUNT; ++j) {
+    Zernike Z(j);
+    REQUIRE(Z.n() <= RZ_PHASE_SCREEN_MAX_ORDER);
+
+    Real theta = Z.l() < 0 ? M_PI / (2 * Z.m()) : 0;
+    REQUIRE(isZero(Z(cos(theta), sin(theta)) - 1, 1e-9));
+  }
+
+  // Gradients of the highest order against finite differences
+  const Real h = 1e-6;
+  const Real points[][2] = {{.3, 0}, {0, -.4}, {.5, .5}, {-.2, .7}};
+
+  for (unsigned j = RZ_PHASE_SCREEN_ZERNIKE_COUNT - RZ_PHASE_SCREEN_MAX_ORDER - 1;
+       j < RZ_PHASE_SCREEN_ZERNIKE_COUNT; ++j) {
+    Zernike Z(j);
+
+    for (auto &p : points) {
+      Real dx = (Z(p[0] + h, p[1]) - Z(p[0] - h, p[1])) / (2 * h);
+      Real dy = (Z(p[0], p[1] + h) - Z(p[0], p[1] - h)) / (2 * h);
+
+      REQUIRE(isZero(Z.gradX(p[0], p[1]) - dx, 1e-4));
+      REQUIRE(isZero(Z.gradY(p[0], p[1]) - dy, 1e-4));
     }
   }
 }

@@ -661,10 +661,18 @@ GenericCompositeModel::createElementInside(
   RecipeElementStep *step,
   ReferenceFrame *pFrame)
 {
-  std::string baseName = step->name;
-  if (baseName.size() == 0)
-    baseName = step->factory;
-  std::string name = m_prefix + baseName;
+  std::string name;
+
+  if (step->name.size() > 0) {
+    name = m_prefix + step->name;
+  } else {
+    // Anonymous element: named after its class, with a number from the
+    // second one on (Detector, Detector_2...), so that several anonymous
+    // elements of the same class can live in one model
+    name = m_prefix + step->factory;
+    for (unsigned k = 2; m_model->lookupElement(name) != nullptr; ++k)
+      name = m_prefix + step->factory + "_" + std::to_string(k);
+  }
   int index = step->s_index;
   bool custom;
   auto factory = lookupElementFactory(step->factory, custom);

@@ -21,6 +21,8 @@
 
 #include <TopLevelModel.h>
 #include <catch2/catch_test_macros.hpp>
+#include <filesystem>
+#include <fstream>
 
 using namespace RZ;
 
@@ -337,6 +339,58 @@ TEST_CASE("Element lookup inside a named frame", THIS_TEST_TAG)
   REQUIRE(model->lookupElement("base") != nullptr);
   REQUIRE(model->lookupElement("upper") != nullptr);
   REQUIRE(model->lookupElement("upper2") != nullptr);
+
+  delete model;
+}
+
+TEST_CASE("fromFile resolves imports next to the model", THIS_TEST_TAG)
+{
+  namespace fs = std::filesystem;
+
+  // A model that imports a file from its own folder, loaded from another
+  // working directory and with no search paths
+  fs::path dir = fs::temp_directory_path() / "rz_fromfile_test";
+  fs::create_directories(dir);
+
+  std::ofstream(dir / "part.rzm") << "BlockElement block;\n";
+  std::ofstream(dir / "main.rzm") << "import \"part.rzm\";\n";
+
+  fs::path cwd = fs::current_path();
+  fs::current_path(fs::temp_directory_path());
+
+  TopLevelModel *model = nullptr;
+  std::string    error;
+
+  try {
+    model = TopLevelModel::fromFile((dir / "main.rzm").string());
+  } catch (std::runtime_error const &e) {
+    error = e.what();
+  }
+
+  fs::current_path(cwd);
+  fs::remove_all(dir);
+
+  INFO(error);
+  REQUIRE(model != nullptr);
+  REQUIRE(model->lookupElement("block") != nullptr);
+
+  delete model;
+}
+
+TEST_CASE("Several anonymous elements of the same class", THIS_TEST_TAG)
+{
+  // Used to fail with "Element `BlockElement' already exists"
+  auto model = TopLevelModel::fromString(
+    "BlockElement;"
+    "translate(dz = 1) BlockElement;"
+    "BlockElement named;"
+    "BlockElement;");
+  REQUIRE(model != nullptr);
+
+  REQUIRE(model->lookupElement("BlockElement")   != nullptr);
+  REQUIRE(model->lookupElement("BlockElement_2") != nullptr);
+  REQUIRE(model->lookupElement("BlockElement_3") != nullptr);
+  REQUIRE(model->lookupElement("named")          != nullptr);
 
   delete model;
 }

@@ -27,7 +27,8 @@ RZ_DESCRIBE_OPTICAL_ELEMENT(PhaseScreen, "Circular phase screen with irregular h
 {
   unsigned int i;
 
-  for (i = 0; i < 60; ++i) {
+  // Complete radial orders up to n = RZ_PHASE_SCREEN_MAX_ORDER, in ANSI order
+  for (i = 0; i < RZ_PHASE_SCREEN_ZERNIKE_COUNT; ++i) {
     property(
       string_printf("Z%u", i), 
       0.,

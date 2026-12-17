@@ -22,6 +22,7 @@
 #include <Recipe.h>
 #include <ParserContext.h>
 #include <Helpers.h>
+#include <filesystem>
 
 using namespace RZ;
 
@@ -172,6 +173,16 @@ TopLevelModel::fromFile(
   recipe->addDof("t", 0, 0, 1e6);
 
   FileParserContext *ctx = new FileParserContext(recipe);
+
+  // The folder of the model comes first, so that relative imports and
+  // scripts work wherever the model is loaded from (as nested imports and
+  // RZGUI already did)
+  {
+    std::error_code ec;
+    auto dir = std::filesystem::absolute(path, ec).parent_path();
+    if (!ec && !dir.empty())
+      ctx->addSearchPath(dir.string());
+  }
 
   for (auto &srchPath : searchPaths)
     ctx->addSearchPath(srchPath);

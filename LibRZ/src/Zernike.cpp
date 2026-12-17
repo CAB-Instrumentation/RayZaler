@@ -20,10 +20,15 @@
 
 using namespace RZ;
 
-static int
+// In floating point: an int overflows from 13! on (radial order 13). Up to
+// the orders used by PhaseScreen (20) the ratios below stay exact integers.
+static Real
 factorial(int n)
-{ 
-  return n < 2  ? 1 : n * factorial(n - 1); 
+{
+  Real f = 1;
+  for (int i = 2; i <= n; ++i)
+    f *= i;
+  return f;
 }
 
 void

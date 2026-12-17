@@ -23,6 +23,12 @@
 #include <MediumBoundaries/PhaseScreen.h>
 #include <GLHelpers.h>
 
+// Zernike coefficients a PhaseScreen accepts (Z0, Z1...): every radial order
+// up to RZ_PHASE_SCREEN_MAX_ORDER, that is (n + 1)(n + 2) / 2 polynomials
+#define RZ_PHASE_SCREEN_MAX_ORDER     20
+#define RZ_PHASE_SCREEN_ZERNIKE_COUNT \
+  ((RZ_PHASE_SCREEN_MAX_ORDER + 1) * (RZ_PHASE_SCREEN_MAX_ORDER + 2) / 2)
+
 namespace RZ {
   class TranslatedFrame;
 
