@@ -77,6 +77,26 @@ static const char *g_screenAndLens =
 
   "path ps to L1 to det;";
 
+// A flat phase screen between two different "indices", with a detector
+// right behind it: it must not bend oblique rays
+static const char *g_obliqueScreen =
+  "PhaseScreen ps(radius = 5e-3, ni = 1, no = 1.5);"
+  "translate(dz = -1e-3) Detector det;"
+  "path ps to det;";
+
+// A single lenslet with the detector at its output focal plane
+static const char *g_singleLenslet =
+  "LensletArray mla("
+  "  width       = 1e-3,"
+  "  height      = 1e-3,"
+  "  cols        = 1,"
+  "  rows        = 1,"
+  "  thickness   = 1e-3,"
+  "  focalLength = 20e-3,"
+  "  n           = 1.5);"
+  "on outputFocalPlane of mla Detector det;"
+  "path mla to det;";
+
 struct Spot {
   Real x      = 0;
   Real y      = 0;
@@ -86,7 +106,11 @@ struct Spot {
 
 // Trace a regular collimated beam and return the hits in the detector
 static std::vector<Real>
-traceCollimated(TopLevelModel *model, Real radius)
+traceCollimated(
+  TopLevelModel *model,
+  Real radius,
+  Real elevation = 90,
+  unsigned int number = 50000)
 {
   auto det = model->lookupOpticalElement("det");
   REQUIRE(det != nullptr);
@@ -95,7 +119,7 @@ traceCollimated(TopLevelModel *model, Real radius)
   det->clearHits(); // Hits accumulate between traces
 
   RayList rays;
-  OMModel::addSkyBeam(rays, 50000, radius, 0, 90, .1, 0, false);
+  OMModel::addSkyBeam(rays, number, radius, 0, elevation, .1, 0, false);
   REQUIRE(model->traceDefault(rays));
 
   return det->hits();
@@ -240,16 +264,74 @@ TEST_CASE("Shack-Hartmann measures tilt and defocus", THIS_TEST_TAG)
 
         // Z2 = x / R
         Real tx = arm * a / SH_RADIUS;
-        REQUIRE(isZero(tilt[n].x - ref[n].x - tx, .05 * fabs(tx)));
-        REQUIRE(isZero(tilt[n].y - ref[n].y,      .05 * fabs(tx)));
+        // The lenslets are thick lenses: their effective focal length is
+        // the one given in focalLength, so the lever arm must match it
+        REQUIRE(isZero(tilt[n].x - ref[n].x - tx, .005 * fabs(tx)));
+        REQUIRE(isZero(tilt[n].y - ref[n].y,      .005 * fabs(tx)));
 
         // Z4 = 2 (r / R)^2 - 1. Tolerance relative to the largest slope
         Real k  = 4 * arm * a / (SH_RADIUS * SH_RADIUS);
-        REQUIRE(isZero(defocus[n].x - ref[n].x - k * cx, .05 * fabs(k) * SH_RADIUS));
-        REQUIRE(isZero(defocus[n].y - ref[n].y - k * cy, .05 * fabs(k) * SH_RADIUS));
+        REQUIRE(isZero(defocus[n].x - ref[n].x - k * cx, .005 * fabs(k) * SH_RADIUS));
+        REQUIRE(isZero(defocus[n].y - ref[n].y - k * cy, .005 * fabs(k) * SH_RADIUS));
       }
     }
   }
+
+  delete model;
+}
+
+TEST_CASE("A flat phase screen does not bend oblique rays", THIS_TEST_TAG)
+{
+  auto model = TopLevelModel::fromString(g_obliqueScreen);
+  REQUIRE(model != nullptr);
+
+  auto det = model->lookupOpticalElement("det");
+  REQUIRE(det != nullptr);
+
+  // 1 mrad and 10 mrad off axis. Before the fix the slope came out
+  // multiplied by no / ni = 1.5
+  for (Real theta : {1e-3, 1e-2}) {
+    auto hits = traceCollimated(model, 2e-3, 90 - theta * 180 / M_PI, 1000);
+    REQUIRE(hits.size() > 0);
+
+    auto const &dirs = det->directions();
+    REQUIRE(dirs.size() == hits.size());
+
+    for (size_t k = 0; k < dirs.size(); k += 3) {
+      Real slope = hypot(dirs[k], dirs[k + 1]) / fabs(dirs[k + 2]);
+      REQUIRE(isZero(slope - tan(theta), 1e-9));
+    }
+  }
+
+  delete model;
+}
+
+TEST_CASE("Lenslet output focal plane is at the paraxial focus", THIS_TEST_TAG)
+{
+  auto model = TopLevelModel::fromString(g_singleLenslet);
+  REQUIRE(model != nullptr);
+
+  auto det = model->lookupOpticalElement("det");
+  REQUIRE(det != nullptr);
+
+  // Thin beam on the lenslet axis: paraxial rays only
+  auto hits = traceCollimated(model, 2e-5, 90, 2000);
+  REQUIRE(hits.size() > 0);
+  auto const &dirs = det->directions();
+
+  // Least-squares distance from the detector to the point where the rays
+  // cross the axis. Before the fix it was 0.16 mm (thin-lens formula)
+  Real num = 0, den = 0;
+  for (size_t k = 0; k < hits.size(); k += 3) {
+    Real tx = dirs[k] / fabs(dirs[k + 2]);
+    Real ty = dirs[k + 1] / fabs(dirs[k + 2]);
+    num += hits[k] * tx + hits[k + 1] * ty;
+    den += tx * tx + ty * ty;
+  }
+
+  Real shift = -num / den;
+  printf("Lenslet focus: %g um from the focal plane\n", 1e6 * shift);
+  REQUIRE(fabs(shift) < 1e-6);
 
   delete model;
 }

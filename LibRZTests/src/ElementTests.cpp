@@ -183,8 +183,9 @@ TEST_CASE("Well known property tests", THIS_TEST_TAG)
     }
 
     if (element->hasProperty("focalLength") && element->hasProperty("curvature")) {
-      bool isLens   = p.find("Lens") != -1;
-      bool isMirror = p.find("Mirror") != -1;
+      bool isLenslet = p == "LensletArray";
+      bool isLens    = p.find("Lens") != -1 && !isLenslet;
+      bool isMirror  = p.find("Mirror") != -1;
       Real mu;
 
       // For lenses, the relationship between curvature radius and focal
@@ -211,6 +212,8 @@ TEST_CASE("Well known property tests", THIS_TEST_TAG)
           REQUIRE(releq(val, 2 * focalLength * (mu - 1)));
         else if (isMirror)
           REQUIRE(releq(val, 2 * focalLength));
+        else if (isLenslet) // Thick lenses: the focal length is kept as given
+          REQUIRE(releq(element->get("focalLength"), focalLength));
       }
 
       for (auto i = 0; i < 100; ++i) {
@@ -225,6 +228,12 @@ TEST_CASE("Well known property tests", THIS_TEST_TAG)
           REQUIRE(releq(val, .5 * curvature / (mu - 1)));
         else if (isMirror)
           REQUIRE(releq(val, .5 * curvature));
+        else if (isLenslet) {
+          // Thick lenses: asking back for that focal length gives the same
+          // curvature radius
+          REQUIRE(element->set("focalLength", (Real) val));
+          REQUIRE(releq(element->get("curvature"), curvature));
+        }
       }
     }
 

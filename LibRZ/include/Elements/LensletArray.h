@@ -52,6 +52,8 @@ namespace RZ {
       Real m_rCurv     = 1;
       Real m_depth     = 0;
       Real m_f         = 0;
+      Real m_fTarget   = 0;     // Focal length requested by the user
+      bool m_fixedF    = false; // True if focalLength (not curvature) was set
 
       void recalcModel();
 

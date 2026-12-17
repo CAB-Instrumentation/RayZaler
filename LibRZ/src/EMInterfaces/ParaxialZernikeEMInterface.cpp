@@ -117,9 +117,11 @@ ParaxialZernikeEMInterface::transmit(
 {
   Real Rinv    = 1. / m_radius;
   Real Rsq     = m_radius * m_radius;
-  Real rdir = m_IOratio, rinv = 1 / m_IOratio;
-  Real nIn  = m_muIn;
-  Real nOu  = m_muOut;
+
+  // Optical path difference of the screen per metre of equivalent height.
+  // With light travelling along -z (the convention of RayZaler) this keeps
+  // the deflection of the original refractive model at normal incidence.
+  Real dOPD    = m_muIn - m_muOut;
 
   blockLight(slice); // Prune rays according to transmission
 
@@ -130,61 +132,56 @@ ParaxialZernikeEMInterface::transmit(
 
       //  In the capture surface
       if (coord.x * coord.x + coord.y * coord.y < Rsq) {
-        // 
-        // In phase screens, we do not adjust an intercept point, but the
-        // direction of the outgoing ray. This is done by estimating the
-        // gradient of the equivalent height at the interception point.
         //
-        // We start by remarking that the Zernike expansion represents the
-        // height of the "equivalent" surface. The units of grad(Z) are therefore
-        // dimensionless and represent the tangent of the slope at that point,
-        // calculated as dz/dx and dz/dy
-        // 
-        // We can obtain the normal as follows. Consider the points in the 3D
-        // surface defined as:
+        // A phase screen is a thin element that adds an optical path
+        // difference W(x, y) = dOPD * Z(x, y) to the wavefront, where Z is
+        // the height of the "equivalent" surface described by the Zernike
+        // expansion (in meters, over coordinates normalized to the radius).
         //
-        //   p(x, y) = (x, y, Z(x, y))^T \forall x, y in D
+        // It does not refract the incoming beam: the transverse component
+        // of the wavevector (in units of k0) is conserved and the screen
+        // only adds the gradient of W to it,
         //
-        // With the points x, y normalized by the aperture radius:
+        //   n' u'_t = n u_t + grad W
+        //
+        // with u the ray direction and n the index of the medium. A flat
+        // screen therefore leaves any ray untouched, oblique or not. The
+        // earlier model applied Snell's law between "ni" and "no" on the
+        // equivalent surface, which also bent oblique rays by no / ni.
+        //
 
         Real x  = coord.x * Rinv;
         Real y  = coord.y * Rinv;
-        Real dt = Z(x, y);
-        
-        // An infinitesimal variation of this points of x' = x + dx and 
-        // y' = y + dy introduces a change in the 3D point in the directions:
-        //
-        //   Vx = dp/dx(x, y) = (1, 0, dZ(x, y)/dx)^T
-        //   Vy = dp/dy(x, y) = (0, 1, dZ(x, y)/dy)^T
-        //
 
-        Vec3 Vx = Vec3(1, 0, dZdx(x, y) * Rinv);
-        Vec3 Vy = Vec3(0, 1, dZdy(x, y) * Rinv);
-
-        //
-        // These two vectors form a triangle with a vertex in (x, y, Z(x, y)). Also,
-        // if Z is smooth, these vectors are always linearly independent. 
-        // Therefore, we can calculate their cross product Vx x Vy, which
-        // happens to have the same direction as the equivalent surface normal.
-        //
-        
-        const Vec3 normal = Vy.cross(Vx).normalized();
-
-        // And apply Snell again
         const Vec3 direct(beam->directions + 3 * i);
-        
-        if (direct * normal < 0) {
-          snell(direct, normal, rdir).copyToArray(beam->directions + 3 * i);
-          beam->media[i] = nMedium();
-        } else {
-          snell(direct, -normal, rinv).copyToArray(beam->directions + 3 * i);
-          beam->media[i] = pMedium();
+
+        // Medium on the side the ray goes to (as in the earlier model)
+        const EMMedium *out = direct.z < 0 ? pMedium() : nMedium();
+        const EMMedium *in  = beam->media[i];
+
+        Real nIn  = in  == nullptr ? 1. : in->n;
+        Real nOut = out == nullptr ? 1. : out->n;
+
+        Real ux = (nIn * direct.x + dOPD * dZdx(x, y) * Rinv) / nOut;
+        Real uy = (nIn * direct.y + dOPD * dZdy(x, y) * Rinv) / nOut;
+        Real t2 = ux * ux + uy * uy;
+
+        if (t2 >= 1) {
+          // Evanescent: no propagating ray leaves the screen
+          beam->prune(i);
+          continue;
         }
+
+        Real uz = sqrt(1 - t2);
+        if (direct.z < 0)
+          uz = -uz;
+
+        Vec3(ux, uy, uz).copyToArray(beam->directions + 3 * i);
+        beam->media[i] = out;
 
         // Keep the wavevector consistent with the new direction: dielectric
         // interfaces down the path refract k, not the direction.
-        (beam->media[i]->n * Vec3(beam->directions + 3 * i)).copyToArray(
-          beam->k + 3 * i);
+        (nOut * Vec3(beam->directions + 3 * i)).copyToArray(beam->k + 3 * i);
       }
     }
   }

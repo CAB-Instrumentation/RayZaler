@@ -24,14 +24,24 @@ using namespace RZ;
 RZ_DESCRIBE_OPTICAL_ELEMENT(LensletArray, "Rectangular grid of microlenses")
 {
   property("conic",        0.0,  "Conic constant (K) of the lens surface");
-  property("thickness",   1e-2,  "Thickness of the microlenses [m]");
+  property("thickness",   1e-2,  "Edge thickness of the microlenses, at the corners of each cell [m]");
   property("width",       1e-1,  "Horizontal dimension of the array [m]");
   property("height",      1e-1,  "Vertical dimension of the array [m]");
   property("cols",          10,  "Number of microlenses in the horizontal direction");
   property("rows",          10,  "Number of microlenses in the vertical direction");
   property("curvature",     1.,  "Radius of curvature of the microlenses [m]");
-  property("focalLength", 5e-1,  "Focal length of the microlenses [m]");
+  property("focalLength", 5e-1,  "Effective (thick-lens, paraxial) focal length of the microlenses [m]");
   property("n",            1.5,  "Refractive index of the microlenses");
+}
+
+// Sag of a conic surface of radius R and conic constant K at height r
+static Real
+conicSag(Real R, Real K, Real r)
+{
+  Real arg = 1 - (1 + K) * r * r / (R * R);
+  if (arg < 0)
+    arg = 0;
+  return r * r / (R * (1 + sqrt(arg)));
 }
 
 void
@@ -42,6 +52,38 @@ LensletArray::recalcModel()
   m_inputBoundary->setHeight(m_height);
   m_inputBoundary->setCols(m_cols);
   m_inputBoundary->setRows(m_rows);
+
+  // Get lenslet radius (half the diagonal of a cell)
+  Real radius = m_inputBoundary->lensletRadius();
+  Real n      = m_glass.n;
+
+  //
+  // Each microlens is a symmetric biconvex thick lens. The surfaces are cut
+  // at +-thickness/2 at the corners of each cell, so the vertices lie a sag
+  // further out and the center thickness is tc = thickness + 2 * sag. If the
+  // user gave the focal length, find the curvature radius that gives that
+  // effective focal length, by fixed-point iteration on the thick-lens
+  // formula, starting from the thin-lens value R = 2 f (n - 1):
+  //
+  //   1 / f = (n - 1) [2 / R - (n - 1) tc / (n R^2)]
+  //   R     = f (n - 1) [1 + sqrt(1 - tc / (n f))]
+  //
+  if (m_fixedF && m_fTarget > 0 && n > 1) {
+    Real R = 2 * m_fTarget * (n - 1);
+    for (int iter = 0; iter < 100; ++iter) {
+      Real tc   = m_thickness + 2 * conicSag(R, m_K, radius);
+      Real disc = 1 - tc / (n * m_fTarget);
+      if (disc < 0)
+        break; // Too thick for this focal length: keep the last value
+      Real Rn = m_fTarget * (n - 1) * (1 + sqrt(disc));
+      bool done = fabs(Rn - R) < 1e-12 * fabs(R);
+      R = Rn;
+      if (done)
+        break;
+    }
+    m_rCurv = R;
+  }
+
   m_inputBoundary->setCurvatureRadius(m_rCurv);
   m_inputBoundary->setMedia(nullptr, &m_glass);
   m_inputBoundary->setConicConstant(m_K);
@@ -53,9 +95,6 @@ LensletArray::recalcModel()
   m_outputBoundary->setCurvatureRadius(m_rCurv);
   m_outputBoundary->setMedia(&m_glass, nullptr);
   m_outputBoundary->setConicConstant(m_K);
-  
-  // Get lenslet radius
-  Real radius = m_inputBoundary->lensletRadius();
 
   m_inputFrame->setDistance(+.5 * m_thickness * Vec3::eZ());
   m_outputFrame->setDistance(-.5 * m_thickness * Vec3::eZ());
@@ -64,13 +103,22 @@ LensletArray::recalcModel()
   m_cylinder.setRadius(radius);
 
   m_depth = m_rCurv - sqrt(m_rCurv * m_rCurv - radius * radius);
-  m_f     = .5 * m_rCurv /  (m_glass.n - 1);
+  // Paraxial thick-lens optics: effective focal length, back focal
+  // distance (from the vertex) and position of the vertices
+  Real sag    = conicSag(m_rCurv, m_K, radius);
+  Real tc     = m_thickness + 2 * sag;
+  Real power  = (n - 1) * (2 / m_rCurv - (n - 1) * tc / (n * m_rCurv * m_rCurv));
+  m_f         = 1 / power;
+  Real bfd    = m_f * (1 - (n - 1) * tc / (n * m_rCurv));
+  Real vertex = .5 * m_thickness + sag;
 
-  m_inputFocalPlane->setDistance(+(.5 * m_thickness + m_f)* Vec3::eZ());
-  m_outputFocalPlane->setDistance(-(.5 * m_thickness + m_f)* Vec3::eZ());
-  
-  m_objectPlane->setDistance(+(.5 * m_thickness + 2 * m_f)* Vec3::eZ());
-  m_imagePlane->setDistance(-(.5 * m_thickness + 2 * m_f)* Vec3::eZ());
+  // Focal planes at the paraxial foci; object and image planes at the
+  // conjugates of unit magnification (2f from the principal planes)
+  m_inputFocalPlane->setDistance(+(vertex + bfd) * Vec3::eZ());
+  m_outputFocalPlane->setDistance(-(vertex + bfd) * Vec3::eZ());
+
+  m_objectPlane->setDistance(+(vertex + bfd + m_f) * Vec3::eZ());
+  m_imagePlane->setDistance(-(vertex + bfd + m_f) * Vec3::eZ());
 
   m_cap.setRadius(radius);
   m_cap.setCurvatureRadius(-m_rCurv);
@@ -113,10 +161,12 @@ LensletArray::propertyChanged(
     m_rows = value;
     recalcModel();
   } else if (name == "curvature") {
-    m_rCurv = value;
+    m_rCurv  = value;
+    m_fixedF = false;
     recalcModel();
   } else if (name == "focalLength") {
-    m_rCurv = 2 * (Real) value * (m_glass.n - 1);
+    m_fTarget = value;
+    m_fixedF  = true;
     recalcModel();
   } else if (name == "n") {
     m_glass.n = value;
