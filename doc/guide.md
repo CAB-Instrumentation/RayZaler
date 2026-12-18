@@ -24,8 +24,6 @@ read here still holds for your copy of RayZaler.
 RayZaler is built from source. It runs on Linux and macOS; native Windows
 support is in progress.
 
-<!-- TODO (JPL): check this section step by step on a clean Mac before release. -->
-
 ### Linux (Ubuntu 24.04 or Debian)
 
 Install the dependencies and make a Python environment for RayZaler (recent
@@ -133,11 +131,34 @@ own composite elements and import other files; see the examples in
 
 ## 3. The graphical interface
 
-<!-- TODO (JPL): RZGUI walkthrough with two or three screenshots of
-     first_model.rzm on the Mac: open the model, move the "focus" degree of
-     freedom, trace a beam and look at the detector. Screenshots in doc/img/. -->
+RZGUI shows a model in 3D, lets you move its degrees of freedom and traces
+beams through it. Start it as shown at the end of section 1 and open
+`examples/guide/first_model.rzm` with **File → Open…**.
 
-*This section is in preparation.*
+![The first model in RZGUI](img/guide_rzgui_model.png)
+
+The **Degrees of freedom** tab, on the left, has a slider for each degree of
+freedom, with its range and a **Reset** button: here `focus`, set to 1 mm
+(10⁻³ m), and the time `t`. The 3D view shows the lens (the grey disk) and the
+detector (the small square below it); moving the `focus` slider moves the
+detector along the axis. The **View** menu changes the point of view and shows
+or hides names, surfaces and the grid; **View → Model source…** shows the
+`.rzm` file, and **File → Reload model** reads it again after you edit it.
+
+To trace rays, define a beam in **Simulation → Properties**, on its **Beams**
+tab: for instance a collimated beam of 16 mm diameter (the lens is 20 mm wide)
+with 1000 rays. Then run it with **Simulation → Run** (F5). The rays appear in
+yellow, and the **Log messages** panel reports the run.
+
+![A collimated beam traced through the first model](img/guide_rzgui_trace.png)
+
+**Simulation → Detector window** shows the counts per pixel on the detector.
+The status bar gives the pixel size (P), the size of the detector (D), its
+number of pixels (G), the range of counts (R), and the position (M) and
+counts (C) under the pointer. With the detector 1 mm out of focus, the spot is
+a disk of 160 µm diameter: the beam radius times defocus over f, 8 mm × 1 mm / 100 mm = 80 µm of radius, as in section 4.
+
+![The detector window](img/guide_rzgui_detector.png)
 
 ---
 
