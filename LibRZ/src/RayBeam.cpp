@@ -296,9 +296,14 @@ RayBeam::extractRays(
           ray.Dy         = beam->Dy[i];
           if (beam->media[i] != nullptr) {
             auto uDy = u.cross(ray.uDx);
+
+            // Only non-sequential beams keep a surface per ray. In sequential
+            // beams, all rays refer to the surface passed as argument.
+            const OpticalSurface *raySurface =
+              beam->nonSeq ? beam->surfaces[i] : surface;
             const ReferenceFrame *frame = 
-              beamIsSurfaceRelative && beam->surfaces[i] != nullptr
-              ? frame = beam->surfaces[i]->frame
+              beamIsSurfaceRelative && raySurface != nullptr
+              ? raySurface->frame
               : nullptr;
 
             // Calculate poynting vector here and deduce power

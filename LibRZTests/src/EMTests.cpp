@@ -1105,3 +1105,87 @@ TEST_CASE("EMSolver: Iso2Aniso", THIS_TEST_TAG)
   verifyFields(solver, false);
   verifyFields(solver, true);
 }
+
+
+static const char *g_tiltedDetectors =
+  "rotate(30, 1, 0, 0) {"
+  "  Detector first(flip = true);"
+  "  translate(dz = -1) Detector second(flip = true);"
+  "}"
+
+  "path first to second;";
+
+//
+// Sequential beams do not keep a surface per ray, as non-sequential beams do.
+// Tracing fields sequentially used to dereference that missing buffer, both
+// when recording hits and when keeping the rays for representation. The
+// detectors are tilted to check that the power is calculated in their frame.
+//
+TEST_CASE("Sequential tracing with fields", THIS_TEST_TAG)
+{
+  auto model = TopLevelModel::fromString(g_tiltedDetectors);
+  REQUIRE(model);
+
+  auto frame = model->lookupReferenceFrame("first.surface");
+  REQUIRE(frame != nullptr);
+
+  OpticalSurface const *surfaces[2];
+  const char *names[] = {"first", "second"};
+
+  for (int i = 0; i < 2; ++i) {
+    auto detector = model->lookupOpticalElement(names[i]);
+    REQUIRE(detector);
+    detector->setRecordHits(true);
+    surfaces[i] = detector->lookupSurface("detSurf");
+    REQUIRE(surfaces[i] != nullptr);
+  }
+
+  RayList rays;
+  BeamProperties beamProp;
+
+  beamProp.id              = 0;
+  beamProp.length          = 1;
+  beamProp.diameter        = 1e-3;
+  beamProp.direction       = -Vec3::eZ();
+  beamProp.angularDiameter = 0;
+  beamProp.numRays         = 100;
+  beamProp.shape           = Circular;
+  beamProp.random          = false;
+
+  beamProp.setPlaneRelative(frame);
+  beamProp.collimate();
+
+  OMModel::addBeam(rays, beamProp);
+  REQUIRE(!rays.empty());
+
+  TracingType types[] = {Sequential, NonSequential};
+  Real power[2][2];
+
+  for (int t = 0; t < 2; ++t) {
+    TracingProperties tracing;
+
+    for (auto name : names)
+      model->lookupOpticalElement(name)->clearHits();
+
+    tracing.type            = types[t];
+    tracing.pRays           = &rays;
+    tracing.beamElement     = model->beam();
+    tracing.calculateFields = true;
+
+    REQUIRE(model->simulation()->trace(tracing));
+
+    for (int i = 0; i < 2; ++i) {
+      BeamTestStatistics stat;
+
+      REQUIRE(surfaces[i]->hits.size() == rays.size());
+      stat.computeFromSurface(surfaces[i]);
+      power[t][i] = stat.incidentPower;
+    }
+  }
+
+  // Both detectors see the whole beam, and both tracers must agree
+  REQUIRE(power[0][0] > 0);
+  REQUIRE(releq(power[0][1], power[0][0]));
+  REQUIRE(releq(power[0][0], power[1][0]));
+  REQUIRE(releq(power[0][1], power[1][1]));
+}
