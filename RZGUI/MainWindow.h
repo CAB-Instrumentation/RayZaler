@@ -78,6 +78,7 @@ class MainWindow : public QMainWindow, public RZ::Logger
   void registerSession(SimulationSession *);
   void doOpen();
   void doReload();
+  void reloadSession(SessionTabWidget *, bool fromEditor);
   void reconnectModels();
 
   void applyColorSettings(ColorSettings const &);
@@ -114,6 +115,7 @@ public slots:
 
   void onOpen();
   void onReload();
+  void onBuildRequested();
   void onCloseTab(int);
   void onTabChanged();
 

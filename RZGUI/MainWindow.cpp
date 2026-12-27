@@ -571,6 +571,12 @@ MainWindow::registerSession(SimulationSession *session)
         this,
         SLOT(onSimulationResults()));
 
+  connect(
+        sessUi.tab,
+        SIGNAL(buildRequested()),
+        this,
+        SLOT(onBuildRequested()));
+
   initDOFWidget(sessUi, session);
 
   m_sessions.push_back(session);
@@ -670,36 +676,47 @@ MainWindow::closeEvent(QCloseEvent *)
 }
 
 void
+MainWindow::reloadSession(SessionTabWidget *widget, bool fromEditor)
+{
+  // The model tree, the property tables and the DOF widget refer to objects of
+  // the current model, which will no longer exist after the reload. They must be
+  // detached before it and attached again to the new model after it.
+
+  auto session   = widget->session();
+  auto &sessUI   = m_sessionToUi[session];
+  bool isCurrent = session == m_currSession;
+
+  if (isCurrent && ui->dofStack->count() > 1)
+    ui->dofStack->removeWidget(ui->dofStack->widget(1));
+
+  finalizeDOFWidget(sessUI);
+
+  if (isCurrent) {
+    m_currSession = nullptr;
+    refreshCurrentSession();
+  }
+
+  if (fromEditor)
+    widget->reloadModelFromEditor();
+  else
+    widget->reloadModel();
+
+  // Add the up-to-date DOF widget.
+  initDOFWidget(sessUI, session);
+
+  if (isCurrent) {
+    m_currSession = session;
+    refreshCurrentSession();
+  }
+}
+
+void
 MainWindow::doReload()
 {
   SessionTabWidget *widget = currentSessionWidget();
 
-  if (widget != nullptr) {
-    // We need to remove the DOF widget from the current session UI, 
-    // as it will refer to objects that will no longer exist after the reload.
-
-    auto current = m_currSession;
-    auto &sessUI = m_sessionToUi[current];
-    
-    if (ui->dofStack->count() > 1)
-      ui->dofStack->removeWidget(ui->dofStack->widget(1));
-    
-    finalizeDOFWidget(sessUI);
-    
-    m_currSession = nullptr;
-    refreshCurrentSession();
-
-    widget->reloadModel();
-
-    // Add the up-to-date DOF widget.
-    initDOFWidget(sessUI, current);
-    
-    ui->dofStack->insertWidget(1, m_sessionToUi[current].dofWidget);
-    ui->dofStack->setCurrentIndex(1);
-
-    m_currSession = current;
-    refreshCurrentSession();
-  }
+  if (widget != nullptr)
+    reloadSession(widget, false);
 }
 
 MainWindow::~MainWindow()
@@ -736,6 +753,16 @@ void
 MainWindow::onReload()
 {
   doReload();
+}
+
+void
+MainWindow::onBuildRequested()
+{
+  // The source editor may belong to a tab other than the current one
+  auto widget = qobject_cast<SessionTabWidget *>(QObject::sender());
+
+  if (widget != nullptr)
+    reloadSession(widget, true);
 }
 
 void

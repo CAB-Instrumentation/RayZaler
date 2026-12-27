@@ -47,6 +47,7 @@ class SourceEditorWindow : public QMainWindow
   QLabel         *m_lineLabel = nullptr;
   QLabel         *m_colLabel  = nullptr;
   std::string     m_fileName;
+  QString         m_path;
 
   bool            m_notifyingError = false;
   RZMHighLighter *m_highlighter = nullptr;
@@ -55,6 +56,8 @@ class SourceEditorWindow : public QMainWindow
 
   void connectAll();
   void notifyChanged();
+  void setOriginal(QByteArray const &);
+  bool writeTo(QString const &);
 
 public:
   explicit SourceEditorWindow(QWidget *parent = nullptr);
@@ -62,6 +65,8 @@ public:
   void refreshUi();
   void loadFromFp(FILE *fp);
   void setFileName(std::string const &);
+  void setPath(QString const &);
+  void reloadIfUnchanged();
   SourceEditorParserContext *makeParserContext(RZ::Recipe *);
   void highlightError(std::string const &, int, int, std::string const &);
   ~SourceEditorWindow() override;
@@ -73,6 +78,8 @@ public slots:
   void onCursorChanged();
   void onTextEditChanged();
   void onUndoAll();
+  void onSave();
+  void onSaveAs();
   void onUndo();
   void onRedo();
   void onUndoAvailable(bool);

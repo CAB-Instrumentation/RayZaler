@@ -72,6 +72,7 @@ SessionTabWidget::SessionTabWidget(
     m_sourceEditorWindow = new SourceEditorWindow(this);
     m_sourceEditorWindow->loadFromFp(fp);
     m_sourceEditorWindow->setFileName(session->fileName().toStdString());
+    m_sourceEditorWindow->setPath(session->path());
     fclose(fp);
   }
 
@@ -320,7 +321,7 @@ SessionTabWidget::connectAll()
         m_sourceEditorWindow,
         SIGNAL(build()),
         this,
-        SLOT(onSourceEditorBuild()));
+        SIGNAL(buildRequested()));
 
   connect(
         ui->gridStepCombo,
@@ -524,6 +525,10 @@ SessionTabWidget::reloadModel()
           "Cannot reload model: " + QString::fromStdString(e.what()));
   }
 
+  // Keep the source editor in sync with the file, unless it has changes
+  if (m_sourceEditorWindow != nullptr)
+    m_sourceEditorWindow->reloadIfUnchanged();
+
   auto topLevel = m_session->topLevelModel();
 
   m_glWidget->setModel(topLevel);
@@ -562,6 +567,9 @@ SessionTabWidget::reloadModelFromEditor()
   m_detWindow->setSession(nullptr);
   m_glWidget->setModel(nullptr);
   m_progressDialog->setTracer(nullptr);
+
+  m_selectedElement = nullptr;
+  m_selectedFrame = nullptr;
 
   try {
     auto *recipe = new RZ::Recipe();
@@ -642,12 +650,6 @@ SessionTabWidget::onSweepFinished()
 
   if (haveResults)
     emit simulationResults();
-}
-
-void
-SessionTabWidget::onSourceEditorBuild()
-{
-  reloadModelFromEditor();
 }
 
 void

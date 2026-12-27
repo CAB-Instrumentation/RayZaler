@@ -22,6 +22,9 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QTextCharFormat>
+#include <QFile>
+#include <QFileDialog>
+#include <QSaveFile>
 #include "GUIHelpers.h"
 
 SourceEditorParserContext::SourceEditorParserContext(
@@ -37,7 +40,8 @@ SourceEditorParserContext::read()
   if (m_pos >= m_source.size())
     return -1;
 
-  return m_source[m_pos++];
+  // As fgetc() does: non-ASCII characters must not become negative
+  return static_cast<unsigned char>(m_source[m_pos++]);
 }
 
 SourceEditorWindow::SourceEditorWindow(QWidget *parent) :
@@ -157,6 +161,18 @@ SourceEditorWindow::connectAll()
         SIGNAL(triggered(bool)),
         this,
         SLOT(onUndoAll()));
+
+  connect(
+        ui->actionSave,
+        SIGNAL(triggered(bool)),
+        this,
+        SLOT(onSave()));
+
+  connect(
+        ui->actionSaveAs,
+        SIGNAL(triggered(bool)),
+        this,
+        SLOT(onSaveAs()));
 }
 
 void
@@ -185,31 +201,85 @@ SourceEditorWindow::loadFromFp(FILE *fp)
 {
   off_t curr = ftell(fp);
   std::vector<char> buffer;
-  QString text;
-  int size;
+  QByteArray contents;
+  size_t size;
 
-  buffer.resize(4096 + 1);
+  buffer.resize(4096);
 
   fseek(fp, 0, SEEK_SET);
-  m_original = "";
 
   while (!feof(fp)) {
-    size = fread(buffer.data(), sizeof(char), buffer.size() - 1, fp);
-    if (size > 0) {
-      buffer.data()[size] = 0;
-      text += buffer.data();
-      m_original += buffer.data();
-    }
+    size = fread(buffer.data(), sizeof(char), buffer.size(), fp);
+    if (size == 0)
+      break;
+    contents.append(buffer.data(), static_cast<qsizetype>(size));
   }
 
   fseek(fp, curr, SEEK_SET);
 
-  ui->sourceTextEdit->setPlainText(text);
+  setOriginal(contents);
+}
+
+static QString
+decodeSource(QByteArray const &contents)
+{
+  // Decode the file as a whole, so that no multi-byte character is split
+  QString text = QString::fromUtf8(contents);
+
+  // Not UTF-8. Latin-1 maps every byte to a character: nothing is lost.
+  if (text.toUtf8() != contents)
+    text = QString::fromLatin1(contents);
+
+  return text;
+}
+
+void
+SourceEditorWindow::setOriginal(QByteArray const &contents)
+{
+  m_original = contents.toStdString();
+
+  ui->sourceTextEdit->setPlainText(decodeSource(contents));
   ui->sourceTextEdit->document()->clearUndoRedoStacks();
 
   m_changed = false;
 
   refreshUi();
+}
+
+void
+SourceEditorWindow::setPath(QString const &path)
+{
+  m_path = path;
+}
+
+void
+SourceEditorWindow::reloadIfUnchanged()
+{
+  QFile file(m_path);
+
+  if (!m_changed && file.open(QIODevice::ReadOnly))
+    setOriginal(file.readAll());
+}
+
+bool
+SourceEditorWindow::writeTo(QString const &path)
+{
+  QByteArray contents = ui->sourceTextEdit->toPlainText().toUtf8();
+  QSaveFile file(path); // Leaves the previous file untouched on error
+
+  file.setDirectWriteFallback(true);
+
+  if (!file.open(QIODevice::WriteOnly)
+      || file.write(contents) != contents.size()
+      || !file.commit()) {
+    QMessageBox::critical(
+          this,
+          "Save model source",
+          "Cannot save " + path + ": " + file.errorString());
+    return false;
+  }
+
+  return true;
 }
 
 void
@@ -320,6 +390,45 @@ SourceEditorWindow::onUndoAll()
       return;
   }
 
-  ui->sourceTextEdit->setPlainText(m_original.c_str());
-  refreshUi();
+  setOriginal(QByteArray::fromStdString(m_original));
+}
+
+void
+SourceEditorWindow::onSave()
+{
+  QFile current(m_path);
+
+  // Do not discard silently changes made by another program
+  if (current.open(QIODevice::ReadOnly)
+      && current.readAll().toStdString() != m_original) {
+    auto response = QMessageBox::question(
+          this,
+          "Save model source",
+          "The file has changed on disk since it was loaded. Overwrite it?",
+          QMessageBox::Yes | QMessageBox::No,
+          QMessageBox::No);
+    if (response != QMessageBox::Yes)
+      return;
+  }
+
+  current.close();
+
+  if (writeTo(m_path)) {
+    m_original = ui->sourceTextEdit->toPlainText().toStdString();
+    m_changed  = false;
+    refreshUi();
+  }
+}
+
+void
+SourceEditorWindow::onSaveAs()
+{
+  QString path = QFileDialog::getSaveFileName(
+        this,
+        "Save a copy",
+        m_path,
+        "RayZaler model files (*.rzm);;All files (*)");
+
+  if (!path.isEmpty())
+    writeTo(path);
 }

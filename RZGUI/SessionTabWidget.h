@@ -121,6 +121,7 @@ public:
 
 signals:
   void simulationResults();
+  void buildRequested();
 
 private:
   Ui::SessionTabWidget *ui;
@@ -129,7 +130,6 @@ public slots:
   void onModelChanged();
   void onSimulationTriggered(QString, int, int);
   void onSweepFinished();
-  void onSourceEditorBuild();
   void onGridStepChanged(int);
   void onGridDivChanged(int);
   void onNewCoords(qreal, qreal);
