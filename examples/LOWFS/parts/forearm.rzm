@@ -43,7 +43,7 @@ element ForeArm {
         blue   = 0);
         
       on front_side of arm
-        rotate(90, 0, 1, 0)
+        rotate(-90, 0, 1, 0)
           translate(dz = -33e-3 / 2)
             port end;
     }
@@ -55,9 +55,9 @@ element ForeArm {
     translate(dz = MIRROR_VERTICAL_SPACING / 2) {
 
       # Definition for M2
-      rotate(-135, 0, 1, 0) {
+      rotate(135, 0, 1, 0) {
         translate(dz = -SCREW_LENGTH - MIRROR_THICKNESS) {
-          rotate(90, 0, 0, 1) {
+          rotate(-90, 0, 0, 1) {
             Tripod tripod1(
               leg1 = SCREW_LENGTH + randn(0, SCREW_ERROR),
               leg2 = SCREW_LENGTH + randn(0, SCREW_ERROR),
@@ -70,9 +70,9 @@ element ForeArm {
 
       # Definition for M1
       translate(dx = L2) {
-        rotate(45, 0, 1, 0) {
+        rotate(-45, 0, 1, 0) {
   	  translate(dz = -SCREW_LENGTH - MIRROR_THICKNESS) {
-            rotate(90, 0, 0, 1) {
+            rotate(-90, 0, 0, 1) {
               Tripod tripod2(
                 leg1 = SCREW_LENGTH + randn(0, SCREW_ERROR),
                 leg2 = SCREW_LENGTH + randn(0, SCREW_ERROR),
