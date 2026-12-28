@@ -370,13 +370,24 @@ ConicSurface::intercept(
     Real sPart = .5 * sqrt(Delta) / A;
     Real fPart = -.5 * B/A;
 
-    Real dt1 = fPart + sPart;
-    Real dt2 = fPart - sPart;
-    
-    if (dt1 * dt2 < 0) // One of the two is negative. Pick the positive.
-      deltaT = fmax(dt1, dt2);
-    else
-      deltaT = fmin(dt1, dt2); // Both are of the same sign. Pick the smallest.
+    // The quadric has up to two intersections with the ray, but only one of its
+    // halves is the actual surface: the one containing the vertex. Its points
+    // are those in which the normal looks towards +z, i.e. those in which
+    // sigma * K1 * z + RDKD >= 0. Take the closest intersection in that half.
+    bool found = false;
+
+    for (Real dt : {fPart - sPart, fPart + sPart}) {
+      if (dt < 0 || sigma * K1 * (z0 + dt * c) + RDKD < 0)
+        continue;
+
+      if (!found || dt < deltaT)
+        deltaT = dt;
+
+      found = true;
+    }
+
+    if (!found)
+      return false;
   } else {
     return false;
   }

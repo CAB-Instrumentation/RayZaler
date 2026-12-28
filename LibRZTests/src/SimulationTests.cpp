@@ -368,3 +368,55 @@ TEST_CASE("Rotated lens: 180 deg flip", THIS_TEST_TAG)
   delete model;
 }
 
+
+// A ray that comes from beyond the center of curvature crosses the sphere
+// twice: only the crossing next to the vertex belongs to the surface.
+TEST_CASE("Curved surfaces: rays coming from beyond 2R", THIS_TEST_TAG)
+{
+  const char *models[] = {
+    // Biconvex lens: f = 100 mm. The back face is concave towards the source
+    "SphericalLens lens(thickness = 5e-3, radius = 1e-2, curvature = 0.1);"
+    "translate(dz = -0.1) Detector det;"
+    "path lens to det;",
+    // Concave mirror. Sequential only: the detector is in front of the mirror
+    "SphericalMirror mirror(radius = 1e-2, curvature = 0.1);"
+    "translate(dz = 0.03) Detector det;"
+    "path mirror to det;"
+  };
+
+  for (int i = 0; i < 2; ++i) {
+    for (int nonSeq = 0; nonSeq < 2 - i; ++nonSeq) {
+      Real rms[2];
+      Real distance[] = {0.1, 1.}; // Before and beyond 2R = 0.2 m
+
+      for (int j = 0; j < 2; ++j) {
+        auto model = TopLevelModel::fromString(models[i]);
+        REQUIRE(model);
+
+        auto det = model->lookupDetector("det");
+        REQUIRE(det);
+        det->setRecordHits(true);
+
+        RayList rays;
+        OMModel::addSkyBeam(rays, 1000, 5e-3, 0, 90, distance[j], 0, false);
+
+        if (nonSeq)
+          REQUIRE(model->traceNonSequential(rays));
+        else
+          REQUIRE(model->traceDefault(rays));
+
+        auto &hits = det->hits(); // x, y, z of each hit
+        REQUIRE(hits.size() == 3 * rays.size());
+
+        Real sum = 0;
+        for (size_t k = 0; k < hits.size(); k += 3)
+          sum += hits[k] * hits[k] + hits[k + 1] * hits[k + 1];
+        rms[j] = sqrt(sum / rays.size());
+
+        delete model;
+      }
+
+      REQUIRE(fabs(rms[1] - rms[0]) < 1e-9);
+    }
+  }
+}
