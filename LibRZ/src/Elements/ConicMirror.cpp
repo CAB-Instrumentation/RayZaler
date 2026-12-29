@@ -47,16 +47,26 @@ ConicMirror::recalcModel()
   bool convex = m_rCurv < 0;
   Real sigma = convex ? 1 : -1;
   
-  if (m_rHole + m_thickness > m_radius)
-    m_rHole = fmax(0, m_radius - m_thickness);
+  // The property keeps the value given by the user: the radius of the mirror may
+  // not be set yet.
+  Real rHole  = fmin(fmax(0, m_rHole), m_radius);
+  Real rHole2 = rHole * rHole;
 
   if (isZero(m_K + 1)) {
-    m_displacement = .5 * R2 / m_rCurv;
-    m_rHoleHeight  = .5 * m_rHole * m_rHole / m_rCurv;
+    m_displacement = .5 * R2 / Rc;
+    m_rHoleHeight  = .5 * rHole2 / Rc;
   } else {
     m_displacement = (Rc - sqrt(Rc2 - (m_K + 1) * R2)) / (m_K + 1);
-    m_rHoleHeight  = (Rc - sqrt(Rc2 - (m_K + 1) * m_rHoleHeight * m_rHoleHeight)) / (m_K + 1);
+    m_rHoleHeight  = (Rc - sqrt(Rc2 - (m_K + 1) * rHole2)) / (m_K + 1);
   }
+
+  // The heights below are calculated from the surface: update it first
+  m_boundary->setRadius(m_radius);
+  m_boundary->setCurvatureRadius(Rc);
+  m_boundary->setConicConstant(m_K);
+  m_boundary->setConvex(convex);
+  m_boundary->setCenterOffset(m_x0, m_y0);
+  m_boundary->setHoleRadius(rHole);
 
   Real backPlaneZ, apertureZ;
   Real center = sqrt(m_x0 * m_x0 + m_y0 * m_y0);
@@ -84,7 +94,7 @@ ConicMirror::recalcModel()
   m_cap.setConvex(convex);
   m_cap.setInvertNormals(false);
   m_cap.setCenterOffset(m_x0, m_y0);
-  m_cap.setHoleRadius(m_rHole);
+  m_cap.setHoleRadius(rHole);
 
   m_rearCap.setRadius(m_radius);
   m_rearCap.setCurvatureRadius(Rc);
@@ -92,7 +102,7 @@ ConicMirror::recalcModel()
   m_rearCap.setConvex(convex);
   m_rearCap.setInvertNormals(true);
   m_rearCap.setCenterOffset(m_x0, m_y0);
-  m_rearCap.setHoleRadius(m_rHole);
+  m_rearCap.setHoleRadius(rHole);
 
   //m_cap.requestRecalc();
   //m_rearCap.requestRecalc();
@@ -104,17 +114,10 @@ ConicMirror::recalcModel()
   m_aperturePort->setDistance(apertureZ * Vec3::eZ());
   m_vertexPort->setDistance((m_thickness + backPlaneZ) * Vec3::eZ());
   
-  m_boundary->setRadius(m_radius);
-  m_boundary->setCurvatureRadius(Rc);
-  m_boundary->setConicConstant(m_K);
-  m_boundary->setConvex(convex);
-  m_boundary->setCenterOffset(m_x0, m_y0);
-
-  m_hole.setRadius(m_rHole);
+  m_hole.setRadius(rHole);
   m_hole.setInvertNormals(true);
   m_hole.setHeight(m_thickness);
   m_hole.setVisibleCaps(false, false);
-  m_boundary->setHoleRadius(m_rHole);
 
   Real minZ = backPlaneZ + fmin(zPlus, zMinus);
   Real maxZ = apertureZ + fmax(zPlus, zMinus);
