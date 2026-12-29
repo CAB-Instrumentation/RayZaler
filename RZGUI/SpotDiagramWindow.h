@@ -59,7 +59,7 @@ class SpotDiagramWindow : public QMainWindow
   std::list<SurfaceFootprint>       m_footprints;
   std::list<FootprintInfoWidget *>  m_infoWidgets;
   std::list<RZ::ScatterSet *>       m_lostSets; // Borrowed from the product
-  int                               m_legendWidth = 250;
+  int                               m_legendWidth = 310;
   void connectAll();
   bool saveToFile(QString path);
 

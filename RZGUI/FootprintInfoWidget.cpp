@@ -67,7 +67,13 @@ FootprintInfoWidget::setFootprint(SurfaceFootprint const *fp)
 
   size_t totalRays = fp->transmitted + fp->vignetted;
 
-  ui->showHideButton->setStyleSheet("background-color: " + color.name());
+  // Arrow in black or white, whatever is easier to see. The border prevents the
+  // native style from hiding the color when the button is checked.
+  ui->showHideButton->setStyleSheet(
+        "background-color: " + color.name() + "; "
+        "border: 1px solid " + color.darker().name() + "; "
+        "min-width: 40px; min-height: 14px; "
+        "color: " + (qGray(color.rgb()) > 127 ? "black" : "white"));
   ui->fooprintNameLabel->setText(QString::fromStdString(fp->label));
 
   // There may be no rays at all, if all of them were vignetted
@@ -160,7 +166,17 @@ FootprintInfoWidget::setFootprint(SurfaceFootprint const *fp)
 
 
 void
+FootprintInfoWidget::setExpanded(bool expanded)
+{
+  ui->showHideButton->setChecked(expanded);
+  onToggleShowHide();
+}
+
+void
 FootprintInfoWidget::onToggleShowHide()
 {
-  ui->rayPropertiesFrame->setVisible(ui->showHideButton->isChecked());
+  bool expanded = ui->showHideButton->isChecked();
+
+  ui->showHideButton->setText(expanded ? "▾" : "▸");
+  ui->rayPropertiesFrame->setVisible(expanded);
 }

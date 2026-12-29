@@ -391,6 +391,15 @@ SessionTabWidget::clearBeam()
 
   beam->clear();
   m_glWidget->update();
+
+  // Footprints belong to the beam: without this, those of the next simulation
+  // would add up to them. Windows are kept open, ready for the next results.
+  m_footprintQueues.clear();
+  for (auto &p : m_footprintWindows)
+    p.second->onClear();
+
+  // Update the list of available footprints
+  emit simulationResults();
 }
 
 std::list<std::string>

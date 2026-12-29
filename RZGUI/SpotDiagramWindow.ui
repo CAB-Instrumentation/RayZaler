@@ -106,6 +106,19 @@
       </widget>
      </widget>
     </item>
+    <item row="1" column="0">
+     <widget class="QCheckBox" name="showVignettedCheck">
+      <property name="toolTip">
+       <string>Show in a lighter color the rays that were lost in this surface</string>
+      </property>
+      <property name="text">
+       <string>Show vignetted rays</string>
+      </property>
+      <property name="checked">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
    </layout>
   </widget>
   <widget class="QMenuBar" name="menubar">
@@ -172,5 +185,18 @@
   </action>
  </widget>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>showVignettedCheck</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>actionShowVignetted</receiver>
+   <slot>setChecked(bool)</slot>
+  </connection>
+  <connection>
+   <sender>actionShowVignetted</sender>
+   <signal>toggled(bool)</signal>
+   <receiver>showVignettedCheck</receiver>
+   <slot>setChecked(bool)</slot>
+  </connection>
+ </connections>
 </ui>

@@ -229,6 +229,12 @@ SpotDiagramWindow::transferFootprint(SurfaceFootprint &newFootprint)
   auto &footprint = m_footprints.back();
   auto infoWidget = new FootprintInfoWidget(&footprint, this);
   ui->verticalLayout->insertWidget(m_infoWidgets.size(), infoWidget);
+
+  // Show the statistics of the last footprint only
+  if (!m_infoWidgets.empty())
+    m_infoWidgets.back()->setExpanded(false);
+  infoWidget->setExpanded(true);
+
   m_infoWidgets.push_back(infoWidget);
 
   QColor darkerColor = QColor::fromRgb(footprint.color);

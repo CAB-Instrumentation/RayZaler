@@ -422,6 +422,9 @@ DataProductWidget::paintLabels(QPainter &painter)
   painter.save();
   t.translate(titlePos.x(), titlePos.y());
   painter.setTransform(t);
+
+  // Background is always white, also in dark mode
+  painter.setPen(Qt::black);
   painter.drawText(
         g_infinityBox,
         Qt::AlignCenter,

@@ -38,6 +38,7 @@ public:
   virtual ~FootprintInfoWidget() override;
 
   void setFootprint(SurfaceFootprint const *);
+  void setExpanded(bool);
 
 public slots:
   void onToggleShowHide();
