@@ -420,3 +420,88 @@ TEST_CASE("Curved surfaces: rays coming from beyond 2R", THIS_TEST_TAG)
     }
   }
 }
+
+// An obstruction is the opposite of an aperture stop: it blocks the rays that
+// fall inside the disc and lets the others through.
+TEST_CASE("Obstruction: blocks inside, transmits outside", THIS_TEST_TAG)
+{
+  const Real R = 2.5e-3;
+  auto model = TopLevelModel::fromString(
+    "Obstruction obs(radius = 2.5e-3);"
+    // flip: same axes as the obstruction
+    "translate(dz = -0.1) Detector det(cols = 2048, rows = 2048, flip = true);"
+    "path obs to det;");
+  REQUIRE(model);
+
+  auto det = model->lookupDetector("det");
+  auto obs = model->lookupElement("obs");
+  REQUIRE(det);
+  REQUIRE(obs);
+  det->setRecordHits(true);
+
+  RayList rays;
+  OMModel::addSkyBeam(rays, 1000, 2 * R, 0, 90, 1, 0, false);
+
+  size_t outside = 0;
+  for (auto &ray : rays)
+    if (ray.origin.x * ray.origin.x + ray.origin.y * ray.origin.y >= R * R)
+      ++outside;
+  REQUIRE(outside > 0);
+  REQUIRE(outside < rays.size());
+
+  for (int nonSeq = 0; nonSeq < 2; ++nonSeq) {
+    det->clearHits();
+    if (nonSeq)
+      REQUIRE(model->traceNonSequential(rays));
+    else
+      REQUIRE(model->traceDefault(rays));
+
+    auto &hits = det->hits(); // x, y, z of each hit
+    REQUIRE(hits.size() == 3 * outside);
+    for (size_t k = 0; k < hits.size(); k += 3)
+      REQUIRE(hits[k] * hits[k] + hits[k + 1] * hits[k + 1] >= .999 * R * R);
+  }
+
+  // Shape given by a map: 5x5 pixels, opaque (black) in its top row and in its
+  // left column. The map spans the square of half side R.
+  static const unsigned char map[] = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x05,
+    0x10, 0x00, 0x00, 0x00, 0x00, 0xf8, 0x94, 0xa5, 0x7a, 0x00, 0x00, 0x00,
+    0x10, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x60, 0x40, 0x06, 0xff,
+    0xa1, 0x80, 0x20, 0x13, 0x00, 0x9d, 0xb5, 0x1f, 0xe1, 0xba, 0x78, 0x36,
+    0x8e, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60,
+    0x82,
+  };
+  std::string path = "obstruction_test_map.png";
+  FILE *fp = fopen(path.c_str(), "wb");
+  REQUIRE(fp != nullptr);
+  REQUIRE(fwrite(map, sizeof(map), 1, fp) == 1);
+  fclose(fp);
+
+  bool loaded = obs->set("file", path);
+  remove(path.c_str());
+  REQUIRE(loaded);
+
+  const Real pixel = 2 * R / 5;
+  auto blocked = [=] (Real x, Real y) {
+    bool inside = fabs(x) < R && fabs(y) < R;
+    return inside && (y > R - pixel || x < -R + pixel);
+  };
+
+  size_t expected = 0;
+  for (auto &ray : rays)
+    if (!blocked(ray.origin.x, ray.origin.y))
+      ++expected;
+  REQUIRE(expected < rays.size());
+
+  det->clearHits();
+  REQUIRE(model->traceDefault(rays));
+
+  auto &hits = det->hits();
+  REQUIRE(hits.size() == 3 * expected);
+  for (size_t k = 0; k < hits.size(); k += 3)
+    REQUIRE(!blocked(hits[k], hits[k + 1]));
+
+  delete model;
+}

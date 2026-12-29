@@ -28,7 +28,6 @@ ObstructionBoundary::ObstructionBoundary()
 
   setSurfaceShape(new CircularFlatSurface(.5));
   surfaceShape<CircularFlatSurface>()->setObstruction(true);
-  surfaceShape<CircularFlatSurface>()->setComplementary(true);
   setEMInterface(new DummyEMInterface);
 }
 
@@ -54,9 +53,12 @@ ObstructionBoundary::setObstructionMap(
   unsigned int rows,
   unsigned int stride)
 {
-  Real R = sqrt(.25 * (width * width + height * height));
+  // Without a map, the obstruction is the opaque disc defined by setRadius()
+  if (cols > 0 && rows > 0) {
+    Real R = sqrt(.25 * (width * width + height * height));
+    surfaceShape<CircularFlatSurface>()->setRadius(R);
+  }
 
-  surfaceShape<CircularFlatSurface>()->setRadius(R);
   emInterface<DummyEMInterface>()->setTransmission(
     width,
     height,

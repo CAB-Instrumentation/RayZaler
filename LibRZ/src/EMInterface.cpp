@@ -98,8 +98,9 @@ EMInterface::blockLightMap(
       Real coordX = beam->destinations[3 * i + 0];
       Real coordY = beam->destinations[3 * i + 1];
 
-      int  pixI   = +floor(coordX / m_hx) + m_cols / 2;
-      int  pixJ   = -floor(coordY / m_hy) + m_rows / 2;
+      // The map is centered at the origin, with its first row at the top (+Y)
+      int  pixI   = floor(.5 * m_cols + coordX / m_hx);
+      int  pixJ   = floor(.5 * m_rows - coordY / m_hy);
 
       if (pixI >= 0 && pixI < m_cols && pixJ >= 0 && pixJ < m_rows)
         attenuate(beam, i, map[pixI + pixJ * m_stride]);
