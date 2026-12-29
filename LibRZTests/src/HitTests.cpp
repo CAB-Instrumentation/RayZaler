@@ -382,7 +382,8 @@ TEST_CASE("Positive lens: center and focus (infinity)", THIS_TEST_TAG)
   REQUIRE(fp->hits.size() == rays.size());
   REQUIRE(isZero(statistics.x0));
   REQUIRE(isZero(statistics.y0));
-  REQUIRE(statistics.maxRad < 5e-4); // Make room for aberrations
+  // Marginal ray at the focus, from an independent exact ray tracing
+  REQUIRE(releq(statistics.maxRad, 4.613e-4, 1e-3));
 
   delete model;
 }
@@ -570,7 +571,8 @@ TEST_CASE("Positive lens: center and focus (object)", THIS_TEST_TAG)
   REQUIRE(fp->hits.size() == rays.size());
   REQUIRE(isZero(statistics.x0));
   REQUIRE(isZero(statistics.y0));
-  REQUIRE(statistics.maxRad < 3e-4); // Room for aberrations
+  // Marginal ray at the paraxial image, from an independent exact ray tracing
+  REQUIRE(releq(statistics.maxRad, 4.944e-4, 1e-3));
   REQUIRE(releq(statistics.fNum, idealFNum, 2e-2));
   
   delete model;
@@ -661,7 +663,8 @@ TEST_CASE("Asymmetric lens: center and focus (object)", THIS_TEST_TAG)
   REQUIRE(fp->hits.size() == rays.size());
   REQUIRE(isZero(statistics.x0));
   REQUIRE(isZero(statistics.y0));
-  REQUIRE(statistics.maxRad < 4e-4); // Room for aberrations
+  // Marginal ray at the paraxial image, from an independent exact ray tracing
+  REQUIRE(releq(statistics.maxRad, 5.548e-4, 1e-3));
   REQUIRE(releq(statistics.fNum, 2 * idealFNum, 2e-2));
 
   delete model;

@@ -58,7 +58,7 @@ namespace RZ {
       parabola = isZero(K + 1);
 
       if (parabola)
-        displacement = .5 * R2 / rCurv;
+        displacement = .5 * R2 / Rc;
       else
         displacement = (Rc - sqrt(Rc2 - (K + 1) * R2)) / (K + 1);
     }
@@ -127,6 +127,109 @@ namespace RZ {
     }
   };
   
+  //
+  // Paraxial (first order) properties of a centered system of N surfaces in
+  // vacuum. Surfaces are sorted from front to back, light travels towards -z,
+  // and thicknesses are taken into account exactly.
+  //
+  template <int N>
+  class ParaxialSystem
+  {
+    Real m_z[N];     // Vertices
+    Real m_c[N];     // Curvatures (positive: convex towards +z)
+    Real m_n[N + 1]; // Refractive indices (before, between and after surfaces)
+
+    // Systems without power focus at infinity: use a very long distance
+    static inline Real
+    nonZero(Real slope)
+    {
+      const Real minSlope = 1e-9;
+      return fabs(slope) < minSlope ? copysign(minSlope, slope) : slope;
+    }
+
+    // Propagate a ray of height y and slope u, given at the first vertex, up to
+    // the last vertex.
+    inline void
+    trace(Real &y, Real &u) const
+    {
+      for (int i = 0; i < N; ++i) {
+        if (i > 0)
+          y += u * (m_z[i - 1] - m_z[i]);
+        u = (m_n[i] * u - y * (m_n[i + 1] - m_n[i]) * m_c[i]) / m_n[i + 1];
+      }
+    }
+
+    inline ParaxialSystem
+    reversed() const
+    {
+      ParaxialSystem rev;
+
+      for (int i = 0; i < N; ++i) {
+        rev.m_z[i] = -m_z[N - 1 - i];
+        rev.m_c[i] = -m_c[N - 1 - i];
+      }
+
+      for (int i = 0; i <= N; ++i)
+        rev.m_n[i] = m_n[N - i];
+
+      return rev;
+    }
+
+    ParaxialSystem() = default;
+
+  public:
+    // planeZ: position of the edge plane of each surface
+    // n:      refractive index of the N - 1 media between surfaces
+    ParaxialSystem(
+      const LensSurfaceProperties (&surf)[N],
+      const Real (&planeZ)[N],
+      const Real (&n)[N - 1])
+    {
+      m_n[0] = m_n[N] = 1;
+
+      for (int i = 0; i < N; ++i) {
+        m_z[i] = planeZ[i] + surf[i].sigma * surf[i].displacement;
+        m_c[i] = surf[i].sigma / surf[i].Rc;
+        if (i > 0)
+          m_n[i] = n[i - 1];
+      }
+    }
+
+    // Effective focal length
+    inline Real
+    focalLength() const
+    {
+      Real y = 1, u = 0;
+      trace(y, u);
+      return -1 / nonZero(u);
+    }
+
+    // Focus of a collimated beam that enters through the front
+    inline Real
+    backFocus() const
+    {
+      Real y = 1, u = 0;
+      trace(y, u);
+      return m_z[N - 1] + y / nonZero(u);
+    }
+
+    // Focus of a collimated beam that enters through the back
+    inline Real
+    frontFocus() const
+    {
+      return -reversed().backFocus();
+    }
+
+    // Image of an object in the axis
+    inline Real
+    image(Real object) const
+    {
+      Real y = object - m_z[0], u = 1;
+      trace(y, u);
+      return m_z[N - 1] + y / nonZero(u);
+    }
+  };
+
   static inline Real
   edgeToThickness(
     Real edgeThickness,

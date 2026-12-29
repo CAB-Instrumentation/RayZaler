@@ -44,6 +44,9 @@ namespace RZ {
       TranslatedFrame        *m_middleFrame2     = nullptr;
       TranslatedFrame        *m_outputFrame      = nullptr;
 
+      TranslatedFrame        *m_frontFocalPlane  = nullptr;
+      TranslatedFrame        *m_backFocalPlane   = nullptr;
+
       // Per-surface properties
       Real m_K[4]           = {0, 0, 0, 0};
       Real m_rCurv[4]       = {1e-1, 1e-1, 1e-1, 1e-1};

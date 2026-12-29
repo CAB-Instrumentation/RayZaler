@@ -41,6 +41,8 @@ namespace RZ {
       TranslatedFrame        *m_middleFrame      = nullptr;
       TranslatedFrame        *m_outputFrame      = nullptr;
 
+      TranslatedFrame        *m_frontFocalPlane  = nullptr;
+      TranslatedFrame        *m_backFocalPlane   = nullptr;
       TranslatedFrame        *m_objectPlane      = nullptr;
       TranslatedFrame        *m_middlePlane      = nullptr;
       TranslatedFrame        *m_imagePlane       = nullptr;

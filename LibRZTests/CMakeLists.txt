@@ -18,6 +18,7 @@ add_executable(
   src/ElementTests.cpp
   src/TopLevelTests.cpp
   src/HitTests.cpp
+  src/LensTests.cpp
   src/SimulationTests.cpp
   src/EMTests.cpp
   src/ShackHartmannTests.cpp)

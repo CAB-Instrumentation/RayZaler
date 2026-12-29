@@ -174,6 +174,20 @@ ConicDoublet::recalcModel()
 
     m_outputFrame->setDistance(backPlaneZ * Vec3::eZ());
     m_outputFrame->recalculate();
+
+    // Paraxial foci. The object and image planes are conjugates of each other,
+    // one focal length beyond the foci (magnification -1).
+    ParaxialSystem<3> paraxial(
+      surf,
+      {frontPlaneZ, middlePlaneZ, backPlaneZ},
+      {m_glass1.n, m_glass2.n});
+    Real f = paraxial.focalLength();
+
+    m_frontFocalPlane->setDistance(paraxial.frontFocus() * Vec3::eZ());
+    m_backFocalPlane->setDistance(paraxial.backFocus() * Vec3::eZ());
+    m_objectPlane->setDistance((paraxial.frontFocus() + f) * Vec3::eZ());
+    m_middlePlane->setDistance(middlePlaneZ * Vec3::eZ());
+    m_imagePlane->setDistance((paraxial.backFocus() - f) * Vec3::eZ());
     
     setBoundingBox(
       Vec3(-m_radius + m_x0, -m_radius + m_y0, backPlaneZ + zSupVal),
@@ -287,6 +301,8 @@ ConicDoublet::ConicDoublet(
   pushOpticalSurface("middleSurface",  m_middleFrame,  m_middleBoundary);
   pushOpticalSurface("outputSurface", m_outputFrame, m_outputBoundary);
 
+  m_frontFocalPlane  = new TranslatedFrame("frontFocalPlane", frame, Vec3::zero());
+  m_backFocalPlane   = new TranslatedFrame("backFocalPlane", frame, Vec3::zero());
   m_objectPlane = new TranslatedFrame("objectPlane", frame, Vec3::zero());
   m_middlePlane = new TranslatedFrame("middlePlane", frame, Vec3::zero());
   m_imagePlane  = new TranslatedFrame("imagePlane",  frame, Vec3::zero());
@@ -295,6 +311,8 @@ ConicDoublet::ConicDoublet(
   addPort("middleAperture",   m_middleFrame);
   addPort("outputAperture",   m_outputFrame);
   
+  addPort("frontFocalPlane",  m_frontFocalPlane);
+  addPort("backFocalPlane",   m_backFocalPlane);
   addPort("objectPlane",      m_objectPlane);
   addPort("middlePlane",      m_middlePlane);
   addPort("imagePlane",       m_imagePlane);
@@ -314,6 +332,12 @@ ConicDoublet::~ConicDoublet()
 
   if (m_outputBoundary != nullptr)
     delete m_outputBoundary;
+
+  if (m_frontFocalPlane != nullptr)
+    delete m_frontFocalPlane;
+
+  if (m_backFocalPlane != nullptr)
+    delete m_backFocalPlane;
   
   if (m_objectPlane != nullptr)
     delete m_objectPlane;

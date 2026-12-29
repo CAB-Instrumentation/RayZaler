@@ -218,6 +218,15 @@ ConicTriplet::recalcModel()
     m_outputFrame->setDistance(backPlaneZ * Vec3::eZ());
     m_outputFrame->recalculate();
 
+    // Paraxial foci
+    ParaxialSystem<4> paraxial(
+      surf,
+      {frontPlaneZ, middlePlane1Z, middlePlane2Z, backPlaneZ},
+      {m_glass1.n, m_glass2.n, m_glass3.n});
+
+    m_frontFocalPlane->setDistance(paraxial.frontFocus() * Vec3::eZ());
+    m_backFocalPlane->setDistance(paraxial.backFocus() * Vec3::eZ());
+
     setBoundingBox(
       Vec3(-m_radius + m_x0, -m_radius + m_y0, backPlaneZ + zSupVal),
       Vec3(+m_radius + m_x0, +m_radius + m_y0, frontPlaneZ + zInfVal)
@@ -340,11 +349,16 @@ ConicTriplet::ConicTriplet(
   pushOpticalSurface("outputSurface",  m_outputFrame,  m_outputBoundary);
 
   // Create helper planes. These are exposed as ports
+  m_frontFocalPlane  = new TranslatedFrame("frontFocalPlane", frame, Vec3::zero());
+  m_backFocalPlane   = new TranslatedFrame("backFocalPlane", frame, Vec3::zero());
 
   addPort("inputAperture",    m_inputFrame);
   addPort("middleAperture1",  m_middleFrame1);
   addPort("middleAperture2",  m_middleFrame2);
   addPort("outputAperture",   m_outputFrame);
+
+  addPort("frontFocalPlane",  m_frontFocalPlane);
+  addPort("backFocalPlane",   m_backFocalPlane);
 
   m_cylinder.setVisibleCaps(false, false);
 
@@ -364,6 +378,12 @@ ConicTriplet::~ConicTriplet()
 
   if (m_outputBoundary != nullptr)
     delete m_outputBoundary;
+
+  if (m_frontFocalPlane != nullptr)
+    delete m_frontFocalPlane;
+
+  if (m_backFocalPlane != nullptr)
+    delete m_backFocalPlane;
 }
 
 void

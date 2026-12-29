@@ -100,9 +100,14 @@ ConicLens::recalcModel()
   if (!LensSurfaceProperties::zLimits(zSupVal, zInfVal, surf[0], surf[1], Rmax)) {
     RZWarning("Current radius is incompatible with conic offset.\n");
   } else {
-    // Input focal plane: located at -f minus half the thickness
-    m_frontFocalPlane->setDistance((frontPlaneZ + m_focalLength[0]) * Vec3::eZ());
-    m_objectPlane->setDistance((frontPlaneZ + 2 * m_focalLength[0]) * Vec3::eZ());
+    // Focal planes: at the paraxial foci of the lens. The object plane is at
+    // twice the focal length of the front surface, and the image plane is its
+    // conjugate (twice the focal length of the back surface, if thin)
+    ParaxialSystem<2> paraxial(surf, {frontPlaneZ, backPlaneZ}, {n});
+    Real objectZ = frontPlaneZ + 2 * m_focalLength[0];
+
+    m_frontFocalPlane->setDistance(paraxial.frontFocus() * Vec3::eZ());
+    m_objectPlane->setDistance(objectZ * Vec3::eZ());
 
     m_inputBoundary->setRadius(m_radius);
     m_inputBoundary->setCurvatureRadius(surf[0].Rc);
@@ -112,8 +117,8 @@ ConicLens::recalcModel()
     m_inputBoundary->setCenterOffset(m_x0, m_y0);
 
     // Output focal plane: opposite side
-    m_backFocalPlane->setDistance((backPlaneZ - m_focalLength[1]) * Vec3::eZ());
-    m_imagePlane->setDistance((backPlaneZ - 2 * m_focalLength[1]) * Vec3::eZ());
+    m_backFocalPlane->setDistance(paraxial.backFocus() * Vec3::eZ());
+    m_imagePlane->setDistance(paraxial.image(objectZ) * Vec3::eZ());
 
     m_outputBoundary->setRadius(m_radius);
     m_outputBoundary->setCurvatureRadius(surf[1].Rc);
@@ -157,8 +162,14 @@ ConicLens::recalcModel()
 
   } 
   
-  updatePropertyValue("focalLength", 0.5 * (m_focalLength[0] + m_focalLength[1]));
+  // Nominal (thin lens) focal length, from the power of both surfaces
+  updatePropertyValue(
+    "focalLength",
+    2 / (1 / m_focalLength[0] + 1 / m_focalLength[1]));
   updatePropertyValue("curvature",   0.5 * (m_rCurv[0]       + m_rCurv[1]));
+
+  updatePropertyValue("thickness",     m_thickness);
+  updatePropertyValue("edgeThickness", m_edgeThickness);
 
   updatePropertyValue("radius",   m_radius);
   updatePropertyValue("diameter", 2 * m_radius);
@@ -186,8 +197,9 @@ ConicLens::propertyChanged(
     return propertyChanged("frontCurvature", value)
         && propertyChanged("backCurvature", value);
   } else if (name == "conic") {
-    return propertyChanged("frontConic", value)
-        && propertyChanged("backConic", value);
+    // Not virtual: derived classes with a fixed conic constant reject changes
+    return ConicLens::propertyChanged("frontConic", value)
+        && ConicLens::propertyChanged("backConic", value);
   } else if (name == "frontFocalLength") {
     m_focalLength[0] = static_cast<Real>(value);
     m_fromFlen[0]    = true;
