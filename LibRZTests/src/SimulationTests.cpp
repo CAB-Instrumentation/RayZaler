@@ -693,3 +693,60 @@ TEST_CASE("Hits in obstacles are the rays that go on", THIS_TEST_TAG)
 
   delete model;
 }
+
+TEST_CASE("Lost rays are recorded where they got lost", THIS_TEST_TAG)
+{
+  const char *elements[] = {
+    "SphericalLens L(radius = 5e-3, curvature = 0.1, thickness = 2e-3);",
+    "ApertureStop L(radius = 5e-3);"
+  };
+
+  RayList rays;
+  OMModel::addSkyBeam(rays, 1000, 1e-2, 0, 90, 1, 0, false);
+  size_t lost = countInside(rays, 5e-3, 1);
+
+  for (int e = 0; e < 2; ++e) {
+    INFO(elements[e]);
+
+    // Rotated and displaced: positions are relative to the element
+    auto model = TopLevelModel::fromString(
+      std::string("translate(dz = -0.01) rotate(90, 0, 0, 1) ") + elements[e] +
+      "translate(dz = -0.05) Detector det(cols = 2048, rows = 2048);"
+      "path L to det;");
+    REQUIRE(model);
+
+    auto element = model->lookupOpticalElement("L");
+    REQUIRE(element);
+
+    // Nothing is recorded unless asked to
+    REQUIRE(model->traceDefault(rays));
+    REQUIRE(element->lostHits().size() == 0);
+
+    element->setRecordHits(true);
+
+    // Missing a lens is not a loss in non-sequential tracing
+    for (int nonSeq = 0; nonSeq < 2; ++nonSeq) {
+      INFO((nonSeq ? "non sequential" : "sequential"));
+
+      element->clearHits();
+      REQUIRE(element->lostHits().size() == 0);
+
+      if (nonSeq)
+        REQUIRE(model->traceNonSequential(rays));
+      else
+        REQUIRE(model->traceDefault(rays));
+
+      auto &hits = element->lostHits();
+      REQUIRE(hits.size() == (nonSeq && e == 0 ? 0 : 3 * lost));
+
+      for (size_t k = 0; k < hits.size(); k += 3) {
+        Real r = sqrt(hits[k] * hits[k] + hits[k + 1] * hits[k + 1]);
+        REQUIRE(r >= 5e-3 * (1 - 1e-9));
+        REQUIRE(r <= 1e-2 * (1 + 1e-9));
+        REQUIRE(fabs(hits[k + 2]) < 1e-12);
+      }
+    }
+
+    delete model;
+  }
+}

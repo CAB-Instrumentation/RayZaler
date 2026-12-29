@@ -639,6 +639,28 @@ SimulationState::extractFootprintsFromSurface(
 
   std::map<uint32_t, SurfaceFootprint *> idToFootprint;
 
+  // One footprint per beam, created the first time one of its rays is found
+  auto getFootprint = [&] (BeamSimulationState *beam, uint32_t id) {
+    auto fit = idToFootprint.find(id);
+    if (fit != idToFootprint.end())
+      return fit->second;
+
+    SurfaceFootprint fp;
+    fp.fullName    = path + "." + surf->name;
+    fp.label       = beam->stateName.toStdString();
+    fp.color       = 0xff000000 | m_session->idToRgba(id);
+    fp.id          = id;
+
+    auto sit = surf->statistics.find(id);
+    if (sit != surf->statistics.end()) {
+      fp.vignetted   = sit->second.vignetted;
+      fp.transmitted = sit->second.intercepted;
+    }
+
+    m_footprints.push_back(std::move(fp));
+    return idToFootprint[id] = &m_footprints.back();
+  };
+
   for (i = 0; i < hitsCount; ++i) {
     auto &hit = surf->hits[i];
 
@@ -667,27 +689,7 @@ SimulationState::extractFootprintsFromSurface(
 
       beamState = it->second;
 
-      // What??? What is this even for
-      auto fit = idToFootprint.find(currId);
-      if (fit == idToFootprint.end()) {
-        SurfaceFootprint fp;
-        fp.fullName    = path + "." + surf->name;
-        fp.label       = beamState->stateName.toStdString();
-        fp.color       = 0xff000000 | m_session->idToRgba(currId);
-        fp.id          = currId;
-        auto sit = surf->statistics.find(currId);
-        // We artificall
-        if (sit != surf->statistics.end()) {
-          fp.vignetted   = sit->second.vignetted;
-          fp.transmitted = sit->second.intercepted;
-        }
-
-        m_footprints.push_back(std::move(fp));
-        footprint = &m_footprints.back();
-        idToFootprint[currId] = footprint;
-      } else {
-        footprint = fit->second;
-      }
+      footprint = getFootprint(beamState, currId);
     }
   }
 
@@ -703,7 +705,21 @@ SimulationState::extractFootprintsFromSurface(
           &directions[3 * hitsCount]);
   }
 
+  for (auto &ray : surf->lostHits) {
+    auto it = m_idToBeam.find(ray.id);
+    if (it == m_idToBeam.end())
+      continue;
+
+    auto fp  = getFootprint(it->second, ray.id);
+    auto &ll = fp->lostLocations;
+    auto &ld = fp->lostDirections;
+
+    ll.insert(ll.end(), {ray.origin.x, ray.origin.y, ray.origin.z});
+    ld.insert(ld.end(), {ray.direction.x, ray.direction.y, ray.direction.z});
+  }
+
   surf->hits.clear();
+  surf->lostHits.clear();
   surf->clearCache();
   surf->clearStatistics();
 }
@@ -719,7 +735,7 @@ SimulationState::extractFootprints()
     auto element = m_topLevelModel->resolveOpticalElement(path);
     if (element != nullptr && element->recordHits()) {
       for (auto &surf : element->opticalSurfaces()) {
-        if (!surf->hits.empty()) {
+        if (!surf->hits.empty() || !surf->lostHits.empty()) {
           auto mutSurf = const_cast<RZ::OpticalSurface *>(surf);
           extractFootprintsFromSurface(path, mutSurf);
         }

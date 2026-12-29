@@ -95,8 +95,17 @@ ScatterSet::rebuild()
 }
 
 void
+ScatterSet::setVisible(bool visible)
+{
+  m_visible = visible;
+}
+
+void
 ScatterSet::render(ScatterTreeRenderer *renderer) const
 {
+  if (!m_visible)
+    return;
+
   renderer->setId(m_id);
   m_tree->render(renderer);
 }

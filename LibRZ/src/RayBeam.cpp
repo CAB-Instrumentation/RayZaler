@@ -424,6 +424,50 @@ RayBeam::computeInterceptStatistics(OpticalSurface *surface)
     });
 }
 
+static inline void
+addLostHit(
+  OpticalSurface *surface,
+  uint32_t id,
+  const Real *location,
+  const Real *direction)
+{
+  Ray ray;
+
+  ray.id        = id;
+  ray.origin    = Vec3(location);
+  ray.direction = Vec3(direction);
+
+  surface->lostHits.push_back(ray);
+}
+
+//
+// Record the rays that missed the optics in sequential tracing, at the point in
+// which they cross the plane of the surface. This beam must be relative to it.
+//
+void
+RayBeam::recordMissed(OpticalSurface *surface)
+{
+  if (!surface->parent->recordHits() || surface->boundary->obstacle())
+    return;
+
+  assert(!nonSeq);
+
+  for (uint64_t i = 0; i < count; ++i) {
+    if (!hasRay(i) || isIntercepted(i) || isChief(i))
+      continue;
+
+    Vec3 origin(origins + 3 * i);
+    Vec3 dir(directions + 3 * i);
+
+    if (isZero(dir.z) || -origin.z / dir.z < 0)
+      continue;
+
+    Real crossing[3];
+    (origin - (origin.z / dir.z) * dir).copyToArray(crossing);
+    addLostHit(surface, ids[i], crossing, directions + 3 * i);
+  }
+}
+
 // To be called after transmission, because some obstacles are not fully opaque.
 // In non-sequential beams, only the rays that hit an obstacle are known.
 void
@@ -444,9 +488,13 @@ RayBeam::computeObstacleStatistics(OpticalSurface *surface)
 
     if (hasRay(i))
       ++statistics.intercepted;
-    else if (isIntercepted(i))
+    else if (isIntercepted(i)) {
       ++statistics.vignetted;
-    else
+
+      // Rays are blocked before going back to absolute coordinates
+      if (surf->parent->recordHits())
+        addLostHit(surf, ids[i], destinations + 3 * i, directions + 3 * i);
+    } else
       ++statistics.pruned;
   }
 }

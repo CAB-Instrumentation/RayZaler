@@ -43,6 +43,21 @@ OpticalSurface::locations() const
 }
 
 std::vector<Real> &
+OpticalSurface::lostLocations() const
+{
+  size_t expectedSize = 3 * lostHits.size();
+
+  if (lostArray.size() != expectedSize) {
+    lostArray.resize(expectedSize);
+
+    for (size_t i = 0; i < lostHits.size(); ++i)
+      lostHits[i].origin.copyToArray(lostArray.data() + 3 * i);
+  }
+
+  return lostArray;
+}
+
+std::vector<Real> &
 OpticalSurface::directions() const
 {
   size_t expectedSize = 3 * hits.size();
@@ -124,6 +139,7 @@ void
 OpticalSurface::clearCache() const
 {
   locationArray.clear();
+  lostArray.clear();
   directionArray.clear();
   EArray.clear();
   powerArray.clear();
@@ -167,6 +183,22 @@ OpticalPath::hits(std::string const &name) const
   }
 
   return surface->locations();
+}
+
+const std::vector<Real> &
+OpticalPath::lostHits(std::string const &name) const
+{
+  const OpticalSurface *surface = m_sequence.front();
+
+  if (!name.empty()) {
+    auto it = m_nameToSurface.find(name);
+    if (it == m_nameToSurface.cend())
+      throw std::runtime_error("No such optical surface `" + name + "'");
+    
+    surface = it->second;
+  }
+
+  return surface->lostLocations();
 }
 
 const std::vector<Real> &
@@ -312,6 +344,12 @@ OpticalElement::hits(std::string const &name) const
 }
 
 const std::vector<Real> &
+OpticalElement::lostHits(std::string const &name) const
+{
+  return opticalPath().lostHits(name);
+}
+
+const std::vector<Real> &
 OpticalElement::directions(std::string const &name) const
 {
   return opticalPath().directions(name);
@@ -351,6 +389,7 @@ OpticalElement::clearHits()
 {
   for (auto &p : m_surfaces) {
     p.hits.clear();
+    p.lostHits.clear();
     p.clearCache();
     p.clearStatistics();
   }

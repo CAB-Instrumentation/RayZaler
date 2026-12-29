@@ -58,6 +58,7 @@ Simulation::traceSequential(TracingProperties const &props)
       return false;
 
     m_engine->beam()->computeInterceptStatistics(surface);
+    m_engine->beam()->recordMissed(surface);
 
     // Save intermediate rays for representation
     if (props.beamElement != nullptr)

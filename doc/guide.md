@@ -224,6 +224,9 @@ Three things to keep in mind:
   that pass through a stop or by an obstruction go on. To let the former skip the
   element and continue along the path, set the last argument of `traceDefault`
   (`keepStrayRays`), or *Keep stray light rays* in the interface.
+  To see where rays get lost, call `setRecordHits(True)` on the element: its
+  `hitArray()` has the rays that go on, and `lostArray()` those that do not. The
+  footprint windows of the interface show the latter in a lighter color.
 
 `det.image()` gives the counts per pixel, if you prefer an image to the list of
 hits. Other beams are available: `addFocalPlaneFocusedBeam` makes a cone

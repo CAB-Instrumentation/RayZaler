@@ -37,6 +37,7 @@ namespace RZ {
     uint32_t     m_id = 0;
     size_t       m_size;
     bool         m_built = false;
+    bool         m_visible = true;
 
   public:
     ScatterSet(uint32_t id, OpticalSurface const *, std::string const &label = "");
@@ -45,6 +46,7 @@ namespace RZ {
     
     ~ScatterSet();
 
+    void setVisible(bool);
     void rebuild();
     void render(ScatterTreeRenderer *) const;
     std::string const &label() const;

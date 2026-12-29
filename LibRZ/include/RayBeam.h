@@ -206,6 +206,7 @@ namespace RZ {
     void clearMask();
     void computeInterceptStatistics(OpticalSurface * = nullptr);
     void computeObstacleStatistics(OpticalSurface * = nullptr);
+    void recordMissed(OpticalSurface *);
     void computeObstacleCrossings(
       OpticalSurface *,
       const RayBeam *nonSeqBeam = nullptr);

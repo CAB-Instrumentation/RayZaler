@@ -290,6 +290,31 @@ namespace std {
   }
 
   PyObject *
+  lostArray(std::string const &name = "") const
+  {
+    unsigned int cols = 3;
+    unsigned int rows = self->lostHits(name).size() / 3;
+    const Real *data  = self->lostHits(name).data();
+
+    npy_intp dims[]    = {rows, cols};
+    npy_intp strides[] = {
+      static_cast<npy_intp>(cols * sizeof(Real)),
+      static_cast<npy_intp>(sizeof(Real))};
+    PyObject *outArray = PyArray_New(
+      &PyArray_Type,
+      2,
+      dims,
+      NPY_DOUBLE,
+      strides,
+      const_cast<Real *>(data),
+      0,
+      NPY_ARRAY_CARRAY,
+      nullptr);
+
+    return outArray;
+  }
+
+  PyObject *
   dirArray(std::string const &name = "") const
   {
     unsigned int cols = 3;

@@ -70,6 +70,12 @@ SpotDiagramWindow::connectAll()
         SLOT(resetZoom()));
 
   connect(
+        ui->actionShowVignetted,
+        SIGNAL(toggled(bool)),
+        this,
+        SLOT(onShowVignetted(bool)));
+
+  connect(
         ui->actionSaveData,
         SIGNAL(triggered(bool)),
         this,
@@ -127,9 +133,9 @@ SpotDiagramWindow::saveToFile(QString path)
     line =
         string_printf(
           "%10s, %23s, %23s, %23s, %23s, %23s, %23s, "
-          "%20s, %10s, %10s, %10s\n",
+          "%20s, %10s, %10s, %10s, %10s\n",
           "Ray id", "pX", "pY", "pZ", "uX", "uY", "uZ",
-          "label", "Beam id", "Transmitted", "Vignetted");
+          "label", "Beam id", "Transmitted", "Vignetted", "Lost");
 
     if (fwrite(line.c_str(), line.size(), 1, oFile) < 1)
       throw std::runtime_error(
@@ -138,18 +144,27 @@ SpotDiagramWindow::saveToFile(QString path)
             strerror(errno)));
 
     for (auto &fp : m_footprints) {
-      for (unsigned int i = 0; i < fp.locations.size() / 3; ++i) {
+      // Rays that go on first, then those that were lost
+      auto passing = fp.locations.size() / 3;
+      auto total   = passing + fp.lostLocations.size() / 3;
+
+      for (unsigned int i = 0; i < total; ++i) {
+        bool lost    = i >= passing;
+        auto loc     = 3 * (lost ? i - passing : i);
+        auto &points = lost ? fp.lostLocations  : fp.locations;
+        auto &dirs   = lost ? fp.lostDirections : fp.directions;
+
         line = string_printf(
               "%10u, "                                // Ray index
               FULLFMT ", " FULLFMT ", " FULLFMT ", "  // Location
               FULLFMT ", " FULLFMT ", " FULLFMT ",",  // Direction
               i,
-              fp.locations[3 * i + 0],
-              fp.locations[3 * i + 1],
-              fp.locations[3 * i + 2],
-              fp.directions[3 * i + 0],
-              fp.directions[3 * i + 1],
-              fp.directions[3 * i + 2]);
+              points[loc + 0],
+              points[loc + 1],
+              points[loc + 2],
+              dirs[loc + 0],
+              dirs[loc + 1],
+              dirs[loc + 2]);
         if (i == 0) {
           line += string_printf(
                 " %20s, "   // Label
@@ -164,7 +179,7 @@ SpotDiagramWindow::saveToFile(QString path)
           line += ",,,";
         }
 
-        line += "\n";
+        line += lost ? ", 1\n" : ", 0\n";
 
         if (fwrite(line.c_str(), line.size(), 1, oFile) < 1)
           throw std::runtime_error(
@@ -198,6 +213,15 @@ SpotDiagramWindow::resetZoom()
 }
 
 void
+SpotDiagramWindow::onShowVignetted(bool show)
+{
+  for (auto set : m_lostSets)
+    set->setVisible(show);
+
+  updateView();
+}
+
+void
 SpotDiagramWindow::transferFootprint(SurfaceFootprint &newFootprint)
 {
   m_footprints.push_back(std::move(newFootprint));
@@ -213,6 +237,28 @@ SpotDiagramWindow::transferFootprint(SurfaceFootprint &newFootprint)
         darkerColor.hsvHueF(),
         darkerColor.hsvSaturationF(),
         qBound(0.0f, darkerColor.valueF(), .5f));
+
+  if (!footprint.lostLocations.empty()) {
+    // Same color, blended with the white background
+    auto lighter = [] (int channel) { return (channel + 3 * 255) / 4; };
+    QColor lostColor(
+          lighter(darkerColor.red()),
+          lighter(darkerColor.green()),
+          lighter(darkerColor.blue()));
+
+    auto lostSet = new RZ::ScatterSet(
+          lostColor.rgb(),
+          footprint.lostLocations,
+          footprint.label + " (vignetted)",
+          3,
+          false);
+    lostSet->setVisible(ui->actionShowVignetted->isChecked());
+    m_lostSets.push_back(lostSet);
+    m_widget->addSet(lostSet);
+  }
+
+  if (footprint.locations.empty())
+    return;
 
   RZ::ScatterSet *set = new RZ::ScatterSet(
         darkerColor.rgb(),
@@ -277,6 +323,7 @@ SpotDiagramWindow::onClear()
 
   m_infoWidgets.clear();
   m_footprints.clear();
+  m_lostSets.clear();
 
   emit clear();
 }

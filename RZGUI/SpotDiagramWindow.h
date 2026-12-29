@@ -26,6 +26,7 @@ class QFileDialog;
 
 namespace RZ {
   class ScatterDataProduct;
+  class ScatterSet;
 }
 
 namespace Ui {
@@ -42,8 +43,10 @@ struct SurfaceFootprint {
   std::vector<qreal>    locations;    // Location array
   std::vector<qreal>    directions;   // Location array
   uint32_t              color;        // Color for representation
-  size_t                transmitted;  // Transmitted rays
-  size_t                vignetted;    // Vignetted
+  std::vector<qreal>    lostLocations;  // Rays lost in this surface
+  std::vector<qreal>    lostDirections;
+  size_t                transmitted = 0;  // Transmitted rays
+  size_t                vignetted   = 0;  // Vignetted
 };
 
 class SpotDiagramWindow : public QMainWindow
@@ -55,6 +58,7 @@ class SpotDiagramWindow : public QMainWindow
   QFileDialog                      *m_saveDialog = nullptr;
   std::list<SurfaceFootprint>       m_footprints;
   std::list<FootprintInfoWidget *>  m_infoWidgets;
+  std::list<RZ::ScatterSet *>       m_lostSets; // Borrowed from the product
   int                               m_legendWidth = 250;
   void connectAll();
   bool saveToFile(QString path);
@@ -72,6 +76,7 @@ public slots:
   void onSaveData();
   void onClear();
   void resetZoom();
+  void onShowVignetted(bool);
   void onSplitterMoved();
 
 signals:

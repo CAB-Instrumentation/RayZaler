@@ -67,16 +67,26 @@ FootprintInfoWidget::setFootprint(SurfaceFootprint const *fp)
 
   size_t totalRays = fp->transmitted + fp->vignetted;
 
-  ui->chiefCenterLabel->setText(
-        toSensibleUnits(fp->locations[0])
-        + ", "
-        + toSensibleUnits(fp->locations[1]));
+  ui->showHideButton->setStyleSheet("background-color: " + color.name());
+  ui->fooprintNameLabel->setText(QString::fromStdString(fp->label));
+
+  // There may be no rays at all, if all of them were vignetted
+  if (N > 0)
+    ui->chiefCenterLabel->setText(
+          toSensibleUnits(fp->locations[0])
+          + ", "
+          + toSensibleUnits(fp->locations[1]));
+  else
+    ui->chiefCenterLabel->setText("N/A");
 
   if (N <= 1) {
-    ui->totalRaysLabel->setText("None");
-    ui->vignettedRaysLabel->setText("None");
+    ui->totalRaysLabel->setText(
+          totalRays > 0 ? QString::number(totalRays) : "None");
+    ui->vignettedRaysLabel->setText(
+          fp->vignetted > 0 ? QString::number(fp->vignetted) : "None");
     ui->estimatedFLabel->setText("N/A");
     ui->centerLabel->setText("N/A");
+    ui->bbCenterLabel->setText("N/A");
     ui->maxRadiusLabel->setText("N/A");
     ui->rmsRadiusLabel->setText("N/A");
     ui->widthLabel->setText("N/A");
@@ -97,8 +107,6 @@ FootprintInfoWidget::setFootprint(SurfaceFootprint const *fp)
     ui->vignettedRaysLabel->setText(
           QString::asprintf("%ld (%g%%)", fp->vignetted, vignRate));
 
-    ui->showHideButton->setStyleSheet("background-color: " + color.name());
-    ui->fooprintNameLabel->setText(QString::fromStdString(fp->label));
     ui->centerLabel->setText(toSensibleUnits(x0) + ", " + toSensibleUnits(y0));
 
     RZ::Vec3 chiefRayDirection(fp->directions.data());
