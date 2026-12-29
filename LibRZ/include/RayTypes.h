@@ -60,10 +60,13 @@ namespace RZ {
 
   class RayList : public std::list<RZ::Ray, std::allocator<RZ::Ray>> { };
 
+  // What happened to the rays that arrived to a surface. In optics (lenses,
+  // mirrors, detectors...) light goes through the surface if it hits it. In
+  // obstacles (stops, obstructions) it is the other way around.
   struct RayBeamStatistics {
-    uint64_t intercepted = 0;
-    uint64_t vignetted   = 0;
-    uint64_t pruned      = 0;
+    uint64_t intercepted = 0; // Went on through the surface
+    uint64_t vignetted   = 0; // Missed the optics, or blocked by the obstacle
+    uint64_t pruned      = 0; // Already lost before this surface
 
     inline RayBeamStatistics &
     operator +=(RayBeamStatistics const &existing)

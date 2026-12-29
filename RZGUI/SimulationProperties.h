@@ -106,7 +106,7 @@ struct SimulationProperties : public JsonSerializable {
 
   bool nonSeq                 = false;
   bool secondaryRays          = false;
-  bool keepStrayLight         = true;
+  bool keepStrayLight         = false;
   int compactifyInterval      = 1;
   int maxProp                 = 8;
   int  Ni                     = 10;

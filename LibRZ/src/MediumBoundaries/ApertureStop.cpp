@@ -27,6 +27,7 @@ using namespace RZ;
 ApertureStopBoundary::ApertureStopBoundary()
 {
   setReversible(true);
+  setObstacle(true);
 
   setSurfaceShape(new CircularFlatSurface(.5));
   setEMInterface(new ReflectiveEMInterface);

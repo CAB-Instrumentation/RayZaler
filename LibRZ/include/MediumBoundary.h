@@ -38,6 +38,8 @@ namespace RZ {
     const ReferenceFrame *m_frame   = nullptr;
 
     bool            m_reversible    = false;
+    bool            m_obstacle      = false;
+    bool            m_missable      = false;
     bool            m_infinite      = true;
     Real            m_hWidth        = .5;
     Real            m_hHeight       = .5;
@@ -61,7 +63,37 @@ namespace RZ {
       m_reversible = rev;
     }
 
+    // Obstacles (stops, obstructions) block the light that hits them, and the
+    // rays that do not touch them go on.
+    inline void
+    setObstacle(bool obstacle)
+    {
+      m_obstacle = obstacle;
+    }
+
+    // Rays that do not touch this surface go on, although it is not an obstacle
+    // (e.g. a detector in the middle of an optical path)
+    inline void
+    setMissable(bool missable)
+    {
+      m_missable = missable;
+    }
+
   public:
+    inline bool
+    obstacle() const
+    {
+      return m_obstacle;
+    }
+
+    // What happens in a sequential path to the rays that do not touch this
+    // surface: they are lost in optics (lenses, mirrors...), unless this is true
+    inline bool
+    missable() const
+    {
+      return m_obstacle || m_missable;
+    }
+
     inline void
     setParent(OpticalSurface *element)
     {

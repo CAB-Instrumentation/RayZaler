@@ -288,6 +288,7 @@ DetectorBoundary::DetectorBoundary(DetectorStorage *storage)
 {
   m_storage = storage;
   setSurfaceShape(new RectangularFlatSurface());
+  setMissable(true);
 }
 
 /////////////////////////////// Detector element ///////////////////////////////

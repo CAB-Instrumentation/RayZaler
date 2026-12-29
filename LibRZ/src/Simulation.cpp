@@ -66,7 +66,11 @@ Simulation::traceSequential(TracingProperties const &props)
           OriginPOV | BeamIsSurfaceRelative | ExtractIntercepted,
         surface);
 
-    m_engine->transmitThrough(surface);    
+    m_engine->transmitThrough(surface);
+    if (surface->boundary->obstacle()) {
+      m_engine->beam()->computeObstacleStatistics(surface);
+      m_engine->beam()->computeObstacleCrossings(surface);
+    }
 
     m_engine->updateOrigins(); // Destinations == origins
 
@@ -75,7 +79,9 @@ Simulation::traceSequential(TracingProperties const &props)
 
     ++n;
 
-    if (!props.keepStrayRays)
+    // Rays that miss a lens or a mirror are lost, but not those that pass
+    // through a stop or by an obstruction
+    if (!props.keepStrayRays && !surface->boundary->missable())
       m_engine->beam()->pruneStrayLight();
 
     if (props.compactifyInterval > 0 && n % props.compactifyInterval == 0)
@@ -171,6 +177,13 @@ Simulation::traceNonSequential(TracingProperties const &props)
       ++n;
     }
 
+    // Rays that go through a stop before reaching the next surface
+    for (auto surface : candidates)
+      if (surface->boundary->obstacle())
+        m_engine->beam()->computeObstacleCrossings(
+          const_cast<OpticalSurface *>(surface),
+          nsBeam);
+
     // The non sequential beam is ready, pass to ray tracer
     m_engine->setMainBeam(nsBeam);
 
@@ -188,6 +201,7 @@ Simulation::traceNonSequential(TracingProperties const &props)
 
     // Transmit through all these surfaces
     m_engine->transmitThroughIntercepted();
+    m_engine->beam()->computeObstacleStatistics();
     m_engine->updateOrigins();
 
     if (m_engine->cancelled())

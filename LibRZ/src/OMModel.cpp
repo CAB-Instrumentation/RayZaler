@@ -792,7 +792,8 @@ OMModel::trace(
         RayTracingProcessListener *listener,
         bool clear,
         const struct timeval *startTime,
-        bool clearIntermediate)
+        bool clearIntermediate,
+        bool keepStrayRays)
 {
   TracingProperties properties;
 
@@ -803,7 +804,7 @@ OMModel::trace(
   properties.clearDetectors = clear;
   properties.startTime      = startTime;
   properties.clearPrevious  = clearIntermediate;
-  properties.keepStrayRays  = true;
+  properties.keepStrayRays  = keepStrayRays;
 
   return m_sim->trace(properties);
 }
@@ -838,9 +839,18 @@ OMModel::traceDefault(
     bool updateBeamElement,
     RayTracingProcessListener *listener,
     bool clear,
-    const struct timeval *startTime)
+    const struct timeval *startTime,
+    bool keepStrayRays)
 {
-  return trace("", rays, updateBeamElement, listener, clear, startTime);
+  return trace(
+    "",
+    rays,
+    updateBeamElement,
+    listener,
+    clear,
+    startTime,
+    true,
+    keepStrayRays);
 }
 
 struct timeval

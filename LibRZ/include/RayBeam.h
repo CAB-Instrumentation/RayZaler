@@ -41,6 +41,7 @@ namespace RZ {
     ExtractIntercepted         = 16,
     ExtractVignetted           = 32,
     ExcludeBeam                = 64,
+    ExtractAnyLength           = 128, // Also rays that have not advanced yet
     ExtractAll                 = ExtractIntercepted | ExtractVignetted
   };
 
@@ -204,6 +205,10 @@ namespace RZ {
     Real power() const;
     void clearMask();
     void computeInterceptStatistics(OpticalSurface * = nullptr);
+    void computeObstacleStatistics(OpticalSurface * = nullptr);
+    void computeObstacleCrossings(
+      OpticalSurface *,
+      const RayBeam *nonSeqBeam = nullptr);
     void updateOrigins();
 
     //

@@ -214,12 +214,16 @@ elevation of its direction in degrees (elevation 90 is along the optical axis),
 the distance from which the rays start, an identifier, and whether the rays
 are random (`True`) or on a regular grid (`False`).
 
-Two things to keep in mind:
+Three things to keep in mind:
 
 - **Copy what the detector returns.** `hitArray()`, `dirArray()`,
   `powerArray()` and `image()` are views on RayZaler's own memory. Copy them
   (`np.array(..., copy=True)`) before tracing again or clearing the hits.
 - **Clear the hits before each trace.** Otherwise they add up.
+- **Rays that miss a lens or a mirror are lost**, as in a real mount, while those
+  that pass through a stop or by an obstruction go on. To let the former skip the
+  element and continue along the path, set the last argument of `traceDefault`
+  (`keepStrayRays`), or *Keep stray light rays* in the interface.
 
 `det.image()` gives the counts per pixel, if you prefer an image to the list of
 hits. Other beams are available: `addFocalPlaneFocusedBeam` makes a cone

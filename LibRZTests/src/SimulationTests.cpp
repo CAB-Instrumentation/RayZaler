@@ -505,3 +505,191 @@ TEST_CASE("Obstruction: blocks inside, transmits outside", THIS_TEST_TAG)
 
   delete model;
 }
+
+static size_t
+countInside(RayList const &rays, Real rMin, Real rMax)
+{
+  size_t n = 0;
+
+  for (auto &ray : rays) {
+    Real r = sqrt(ray.origin.x * ray.origin.x + ray.origin.y * ray.origin.y);
+    if (r >= rMin && r < rMax)
+      ++n;
+  }
+
+  return n;
+}
+
+// Light that misses a lens or a mirror is lost, light that misses a stop goes on
+TEST_CASE("Sequential tracing: rays that miss an element", THIS_TEST_TAG)
+{
+  // Beam of 10 mm, elements of 5 mm
+  struct {
+    const char *element;
+    Real rMin, rMax; // Rays that go through the element
+    bool obstacle;
+  } cases[] = {
+    {"SphericalLens L(radius = 5e-3, curvature = 0.1, thickness = 2e-3);", 0, 5e-3, false},
+    {"IdealLens L(radius = 5e-3, focalLength = 0.1);",                     0, 5e-3, false},
+    {"ApertureStop L(radius = 5e-3);",                                     0, 5e-3, true},
+    {"Obstruction L(radius = 5e-3);",                                      5e-3, 1, true}
+  };
+
+  RayList rays;
+  OMModel::addSkyBeam(rays, 1000, 1e-2, 0, 90, 1, 0, false);
+
+  for (auto &c : cases) {
+    INFO(c.element);
+
+    auto model = TopLevelModel::fromString(
+      std::string(c.element) +
+      "translate(dz = -0.05) Detector det(cols = 2048, rows = 2048);"
+      "path L to det;");
+    REQUIRE(model);
+
+    auto det = model->lookupDetector("det");
+    REQUIRE(det);
+    det->setRecordHits(true);
+
+    size_t through = countInside(rays, c.rMin, c.rMax);
+    REQUIRE(through > 0);
+    REQUIRE(through < rays.size());
+
+    for (int keepStray = 0; keepStray < 2; ++keepStray) {
+      INFO("keepStrayRays: " << keepStray);
+
+      auto surface = model->lookupOpticalElement("L")->opticalSurfaces().front();
+      surface->clearStatistics();
+      det->clearHits();
+
+      REQUIRE(model->traceDefault(rays, false, nullptr, true, nullptr, keepStray));
+
+      // Statistics do not depend on what is done with stray light
+      auto &statistics = surface->statistics[0];
+      REQUIRE(statistics.intercepted == through);
+      REQUIRE(statistics.vignetted   == rays.size() - through);
+
+      size_t expected = keepStray && !c.obstacle ? rays.size() : through;
+      REQUIRE(det->hits().size() == 3 * expected);
+    }
+
+    delete model;
+  }
+}
+
+TEST_CASE("Sequential tracing: vignetting along a path", THIS_TEST_TAG)
+{
+  // A beam of 10 mm arrives to a lens of 8 mm. Half way to the focus, a stop of
+  // 2 mm lets pass the rays that were inside 4 mm. The small detector next to the
+  // stop does not block the rays that miss it.
+  auto model = TopLevelModel::fromString(
+    "IdealLens L1(radius = 8e-3, focalLength = 0.1);"
+    "translate(dz = -0.05) ApertureStop stop(radius = 2e-3);"
+    "translate(dz = -0.051, dx = 0.1) Detector monitor;"
+    "translate(dz = -0.1) Detector det;"
+    "path L1 to stop to monitor to det;");
+  REQUIRE(model);
+
+  auto det = model->lookupDetector("det");
+  REQUIRE(det);
+  det->setRecordHits(true);
+
+  RayList rays;
+  OMModel::addSkyBeam(rays, 5000, 1e-2, 0, 90, 1, 0, false);
+  REQUIRE(model->traceDefault(rays));
+
+  auto statistics = [&] (const char *name) {
+    return model->lookupOpticalElement(name)->opticalSurfaces().front()->statistics[0];
+  };
+
+  REQUIRE(statistics("L1").intercepted      == countInside(rays, 0, 8e-3));
+  REQUIRE(statistics("L1").vignetted        == countInside(rays, 8e-3, 1));
+  REQUIRE(statistics("stop").intercepted    == countInside(rays, 0, 4e-3));
+  REQUIRE(statistics("stop").vignetted      == countInside(rays, 4e-3, 8e-3));
+  REQUIRE(statistics("monitor").intercepted == 0);
+  REQUIRE(statistics("det").intercepted     == countInside(rays, 0, 4e-3));
+  REQUIRE(det->hits().size()                == 3 * countInside(rays, 0, 4e-3));
+
+  delete model;
+}
+
+// The footprint of a stop is the light that goes through it
+TEST_CASE("Hits in obstacles are the rays that go on", THIS_TEST_TAG)
+{
+  // The stop is tilted, off-axis and after a mirror, to check frames too: light
+  // that comes along -z leaves the mirror along +x.
+  auto model = TopLevelModel::fromString(
+    "rotate(45, 0, 1, 0) FlatMirror M(vertexRelative = true, radius = 0.05);"
+    "translate(dx = 0.2) rotate(90, 0, 1, 0) {"
+    "  ApertureStop stop(radius = 5e-3);"
+    "  translate(dx = 1e-3, dz = 0.1) Obstruction obs(radius = 2e-3);"
+    "  translate(dz = 0.2) Detector det(cols = 2048, rows = 2048);"
+    "}"
+    "path M to stop to obs to det;");
+  REQUIRE(model);
+
+  RayList rays;
+  OMModel::addSkyBeam(rays, 1000, 1e-2, 0, 90, 1, 0, false);
+
+  auto stop = model->lookupOpticalElement("stop");
+  auto obs  = model->lookupOpticalElement("obs");
+  auto det  = model->lookupDetector("det");
+  REQUIRE(stop);
+  REQUIRE(obs);
+  REQUIRE(det);
+
+  for (int nonSeq = 0; nonSeq < 2; ++nonSeq) {
+    INFO((nonSeq ? "non sequential" : "sequential"));
+
+    for (auto element : {stop, obs, static_cast<OpticalElement *>(det)}) {
+      element->setRecordHits(true);
+      element->clearHits();
+      element->opticalSurfaces().front()->clearStatistics();
+    }
+
+    if (nonSeq)
+      REQUIRE(model->traceNonSequential(rays));
+    else
+      REQUIRE(model->traceDefault(rays));
+
+    // Stop: a full disc, without the rays that were blocked
+    auto &stopHits  = stop->hits();
+    auto statistics = stop->opticalSurfaces().front()->statistics[0];
+    size_t through  = countInside(rays, 0, 5e-3);
+
+    REQUIRE(stopHits.size() == 3 * through);
+    REQUIRE(statistics.intercepted == through);
+    REQUIRE(statistics.vignetted   == rays.size() - through);
+
+    Real x = 0, y = 0, rMax = 0;
+    for (size_t k = 0; k < stopHits.size(); k += 3) {
+      x += stopHits[k];
+      y += stopHits[k + 1];
+      rMax = fmax(rMax, sqrt(
+        stopHits[k] * stopHits[k] + stopHits[k + 1] * stopHits[k + 1]));
+      REQUIRE(fabs(stopHits[k + 2]) < 1e-12);
+    }
+    REQUIRE(fabs(x / through) < 1e-9);
+    REQUIRE(fabs(y / through) < 1e-9);
+    REQUIRE(rMax < 5e-3);
+    REQUIRE(rMax > 4.5e-3);
+
+    // Obstruction. Rays that pass by are only known in sequential tracing
+    size_t arrive = det->hits().size() / 3;
+    REQUIRE(arrive < through);
+    statistics = obs->opticalSurfaces().front()->statistics[0];
+    REQUIRE(statistics.vignetted == through - arrive);
+
+    if (nonSeq) {
+      REQUIRE(obs->hits().size() == 0);
+    } else {
+      auto &obsHits = obs->hits();
+      REQUIRE(obsHits.size() == 3 * arrive);
+      for (size_t k = 0; k < obsHits.size(); k += 3)
+        REQUIRE(
+          obsHits[k] * obsHits[k] + obsHits[k + 1] * obsHits[k + 1] >= 4e-6);
+    }
+  }
+
+  delete model;
+}

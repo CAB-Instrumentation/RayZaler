@@ -24,6 +24,8 @@ using namespace RZ;
 
 RectangularStopBoundary::RectangularStopBoundary()
 {
+  setObstacle(true);
+
   setSurfaceShape(new RectangularFlatSurface());
 
   surfaceShape<RectangularFlatSurface>()->setHeight(.1);

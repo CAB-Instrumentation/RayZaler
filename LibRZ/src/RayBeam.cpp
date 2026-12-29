@@ -21,6 +21,7 @@
 #include "RayBeam.h"
 #include <ReferenceFrame.h>
 #include <OpticalElement.h>
+#include <SurfaceShape.h>
 #include <EMInterface.h>
 #include <EMFields/EMSolver.h>
 
@@ -245,6 +246,7 @@ RayBeam::extractRays(
   bool extractIntercepted    = (mask & ExtractIntercepted) != 0;
   bool extractVignetted      = (mask & ExtractVignetted) != 0;
   bool excludeBeam           = (mask & ExcludeBeam) != 0;
+  bool anyLength             = (mask & ExtractAnyLength) != 0;
 
   auto beam = slice.beam;
 
@@ -264,7 +266,8 @@ RayBeam::extractRays(
 
   for (auto i = slice.start; i < slice.end; ++i) {
     ++total;
-    if (beam->hasRay(i) && beam->lengths[i] > RZ_BEAM_MINIMUM_WAVELENGTH) {
+    if (beam->hasRay(i)
+      && (anyLength || beam->lengths[i] > RZ_BEAM_MINIMUM_WAVELENGTH)) {
       ++count;
       bool shouldExtract = 
         (beam->isIntercepted(i) && extractIntercepted)
@@ -373,6 +376,10 @@ RayBeam::extractRays(
 void
 RayBeam::addInterceptMetrics(OpticalSurface *surface, RayBeamSlice const &slice)
 {
+  // Not known until light is transmitted. See computeObstacleStatistics()
+  if (surface->boundary->obstacle())
+    return;
+
   for (auto i = slice.start; i < slice.end; ++i) {
     if (hasRay(i) && !isChief(i)) {
       if (isIntercepted(i))
@@ -402,7 +409,9 @@ RayBeam::computeInterceptStatistics(OpticalSurface *surface)
     [] (OpticalSurface *surf, RayBeamSlice const &slice) {
       slice.beam->addInterceptMetrics(surf, slice);
 
-      if (surf->parent->recordHits()) {
+      // In obstacles, hits are the rays that are not blocked. See
+      // computeObstacleCrossings()
+      if (surf->parent->recordHits() && !surf->boundary->obstacle()) {
         extractRays(
           surf->hits,
           slice,
@@ -413,6 +422,128 @@ RayBeam::computeInterceptStatistics(OpticalSurface *surface)
           surf);
       }
     });
+}
+
+// To be called after transmission, because some obstacles are not fully opaque.
+// In non-sequential beams, only the rays that hit an obstacle are known.
+void
+RayBeam::computeObstacleStatistics(OpticalSurface *surface)
+{
+  if (surface != nullptr && !surface->boundary->obstacle())
+    return;
+
+  for (uint64_t i = 0; i < count; ++i) {
+    if (isChief(i) || (nonSeq && !isIntercepted(i)))
+      continue;
+
+    auto surf = nonSeq ? surfaces[i] : surface;
+    if (surf == nullptr || !surf->boundary->obstacle())
+      continue;
+
+    auto &statistics = surf->statistics[ids[i]];
+
+    if (hasRay(i))
+      ++statistics.intercepted;
+    else if (isIntercepted(i))
+      ++statistics.vignetted;
+    else
+      ++statistics.pruned;
+  }
+}
+
+//
+// Record the rays that go on through the plane of an obstacle, which do not touch
+// it. This beam must be in absolute coordinates.
+//
+// In sequential tracing, it must be called after transmission: rays that were
+// blocked are not there anymore. In non-sequential tracing, it must be called
+// before, with the beam that tells where each ray ends. There, only stops are
+// considered: rays that pass by an obstruction cannot be told from those that
+// are somewhere else in the model.
+//
+void
+RayBeam::computeObstacleCrossings(
+  OpticalSurface *surface,
+  const RayBeam *nonSeqBeam)
+{
+  auto boundary = surface->boundary;
+  auto shape    = boundary->surfaceShape();
+  bool record   = surface->parent->recordHits();
+
+  assert(boundary->obstacle());
+
+  if (nonSeqBeam != nullptr) {
+    if (!shape->complementary())
+      return;
+  } else if (!record) {
+    return;
+  }
+
+  for (uint64_t i = 0; i < count; ++i) {
+    if (!hasRay(i))
+      continue;
+
+    Vec3 dir = surface->frame->toRelativeVec(Vec3(directions + 3 * i));
+    Vec3 origin;
+    Real t = 0;
+
+    if (nonSeqBeam == nullptr && isIntercepted(i)) {
+      // Not fully opaque, and the ray is already there
+      origin = surface->frame->toRelative(Vec3(destinations + 3 * i));
+    } else {
+      origin = surface->frame->toRelative(Vec3(origins + 3 * i));
+
+      if (isZero(dir.z))
+        continue;
+
+      t = -origin.z / dir.z;
+
+      if (t < 0)
+        continue;
+    }
+
+    Vec3 crossing = origin + t * dir;
+
+    if (nonSeqBeam != nullptr) {
+      Vec3 hit, normal;
+      Real dt;
+
+      // Rays that start in this plane were already considered
+      if (t <= RZ_BEAM_MINIMUM_WAVELENGTH)
+        continue;
+
+      if (nonSeqBeam->isIntercepted(i) && t >= nonSeqBeam->lengths[i])
+        continue;
+
+      // Stops intercept light out of their aperture
+      if (shape->intercept(hit, normal, dt, origin, dir))
+        continue;
+
+      if (!isChief(i))
+        ++surface->statistics[ids[i]].intercepted;
+    }
+
+    if (record) {
+      std::vector<Ray, std::allocator<Ray>> rays;
+
+      extractRays(
+        rays,
+        RayBeamSlice(this, i, i + 1),
+          OriginPOV
+        | RayShouldBeSurfaceRelative
+        | ExtractAll
+        | ExtractAnyLength,
+        surface);
+
+      for (auto &ray : rays) {
+        ray.origin        = crossing;
+        ray.length        = t;
+        ray.cumOptLength += t * (Vec3(k + 3 * i) * Vec3(directions + 3 * i));
+        ray.intercepted   = true;
+        surface->hits.push_back(ray);
+      }
+    }
+  }
 }
 
 void

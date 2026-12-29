@@ -25,6 +25,7 @@ using namespace RZ;
 ObstructionBoundary::ObstructionBoundary()
 {
   setReversible(true);
+  setObstacle(true);
 
   setSurfaceShape(new CircularFlatSurface(.5));
   surfaceShape<CircularFlatSurface>()->setObstruction(true);

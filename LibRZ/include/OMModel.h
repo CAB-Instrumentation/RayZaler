@@ -375,6 +375,9 @@ namespace RZ {
       const OpticalPath *lookupOpticalPathOrEx(std::string const & = "") const;
 
       // Raytracing methods
+      //
+      // In sequential tracing, rays that miss a lens or a mirror are lost. With
+      // keepStrayRays, they skip it and go on to the next element of the path.
       bool trace(
         std::string const &path,
         RZ::RayList const &rays,
@@ -382,7 +385,8 @@ namespace RZ {
         RZ::RayTracingProcessListener *listener = nullptr,
         bool clear = true,
         const struct timeval *startTime = nullptr,
-        bool clearIntermediate = true);
+        bool clearIntermediate = true,
+        bool keepStrayRays = false);
 
       bool traceDiffraction(
         std::string const &path,
@@ -396,7 +400,8 @@ namespace RZ {
         bool updateBeamElement = false,
         RZ::RayTracingProcessListener *listener = nullptr,
         bool clear = true,
-        const struct timeval *startTime = nullptr);
+        const struct timeval *startTime = nullptr,
+        bool keepStrayRays = false);
 
       bool traceNonSequential(
         RZ::RayList const &rays,
